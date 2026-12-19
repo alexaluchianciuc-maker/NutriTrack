@@ -1,0 +1,5 @@
+
+product_name,category,supermarket,price_mdl,package_quantity,package_unit,price_per_kg_or_liter,date_collected,product_url,usda_fdc_id
+Rice,Grains,Linella,35.99,1,kg,35.99,2026-12-19,,
+Rice,Grains,Kaufland,32.50,1,kg,32.50,2026-12-19,,
+Rice,Grains,Nr.1,36.90,1,kg,36.90,2026-12-19,,
