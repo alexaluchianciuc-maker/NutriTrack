@@ -60,6 +60,13 @@
                     <span class="nav-icon">✧</span>
                     Weekly Insights
                 </button>
+
+                <p class="nav-heading">SMART PLANNING</p>
+
+                <button class="nav-link" data-section="budget-optimizer">
+                    <span class="nav-icon">⚖</span>
+                    Grocery &amp; Optimizer
+                </button>
             </nav>
 
             <div class="sidebar-footer">
@@ -219,6 +226,7 @@
                         >
                         <button id="add-food" type="button">Add Food</button>
                     </div>
+                    <p id="food-status" class="inline-status" aria-live="polite" hidden></p>
                 </article>
 
                 <article class="content-card diary-entries-card">
@@ -348,6 +356,7 @@
                     <button id="reset-water" class="text-button" type="button">
                         Clear today's water entries
                     </button>
+                    <p id="water-status-msg" class="inline-status" aria-live="polite" hidden></p>
                 </article>
             </section>
 
@@ -388,6 +397,7 @@
 
                         <button id="add-weight" type="button">Save Entry</button>
                     </div>
+                    <p id="weight-status" class="inline-status" aria-live="polite" hidden></p>
                 </article>
 
                 <article class="content-card">
@@ -457,6 +467,93 @@
                             Add entries during the week to see your activity.
                         </p>
                     </div>
+                </article>
+            </section>
+
+
+            <!-- Grocery & Budget Meal Optimizer -->
+            <section class="page-section" id="budget-optimizer">
+                <div class="page-intro">
+                    <p class="eyebrow">CHISINAU SUPERMARKET DATA &amp; OPTIMIZATION</p>
+                    <h2>Grocery Prices &amp; Budget Meal Optimizer</h2>
+                    <p>Compare 30 Moldovan staple foods across local supermarkets and test three algorithmic daily meal-basket optimizers.</p>
+                </div>
+
+                <article class="content-card">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Constrained Meal-Basket Optimizer</h2>
+                            <p>Compare Cheapest-First Greedy, Nutrient-Aware Greedy, and Integer Dynamic Programming (Multi-Choice Knapsack).</p>
+                        </div>
+                    </div>
+
+                    <div class="optimizer-controls">
+                        <div class="optimizer-field">
+                            <label for="opt-budget">Daily Budget (MDL)</label>
+                            <input type="number" id="opt-budget" value="95" min="15" max="1000" step="1">
+                        </div>
+                        <div class="optimizer-field">
+                            <label for="opt-calories">Target Calories (kcal)</label>
+                            <input type="number" id="opt-calories" value="2000" min="800" max="5000" step="50">
+                        </div>
+                        <div class="optimizer-field">
+                            <label for="opt-protein">Target Protein (g)</label>
+                            <input type="number" id="opt-protein" value="110" min="20" max="350" step="5">
+                        </div>
+                        <div class="optimizer-field">
+                            <label for="opt-fat">Target Fat (g)</label>
+                            <input type="number" id="opt-fat" value="65" min="15" max="200" step="5">
+                        </div>
+                        <div class="optimizer-field">
+                            <label for="opt-carbs">Target Carbs (g)</label>
+                            <input type="number" id="opt-carbs" value="230" min="40" max="600" step="5">
+                        </div>
+                        <button id="run-optimizer" type="button">Compare Algorithms</button>
+                    </div>
+
+                    <p id="optimizer-status" class="inline-status" aria-live="polite" hidden></p>
+                    <div id="optimizer-results" class="algo-grid"></div>
+                </article>
+
+                <article class="content-card">
+                    <div class="section-heading">
+                        <div>
+                            <h2>Moldovan Supermarket Price Index</h2>
+                            <p>Normalized price per kg or liter across Kaufland, Linella, Nr.1, and Metro Cash &amp; Carry.</p>
+                        </div>
+                    </div>
+
+                    <div class="food-form">
+                        <input
+                            type="text"
+                            id="product-filter"
+                            placeholder="Filter 30 local foods (e.g. Buckwheat, Chicken, Cottage Cheese, Apples)..."
+                            autocomplete="off"
+                        >
+                        <button id="filter-products-btn" type="button">Filter</button>
+                    </div>
+
+                    <div class="grocery-table-wrap">
+                        <table class="grocery-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Nutrition / 100g</th>
+                                    <th>Best Price (MDL/kg or L)</th>
+                                    <th>Best Store</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="grocery-table-body">
+                                <tr>
+                                    <td colspan="6" class="empty-state">Loading local supermarket catalog...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <div id="store-breakdown-card" class="inline-status info" hidden></div>
                 </article>
             </section>
 

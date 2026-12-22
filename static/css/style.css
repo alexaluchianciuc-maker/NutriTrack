@@ -1,4 +1,6 @@
 
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
+
 /* ========================================
    NUTRITRACK — VISUAL DESIGN
    Blush Pink Wellness Theme
@@ -571,6 +573,73 @@ input {
     font-size: 13px;
 }
 
+.food-entry {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 15px 18px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: #FFFAFB;
+}
+
+.food-entry strong {
+    display: block;
+    color: var(--rose-dark);
+    font-size: 14px;
+    margin-bottom: 4px;
+}
+
+.food-entry p {
+    color: var(--text-light);
+    font-size: 12px;
+    margin: 0;
+}
+
+.remove-entry {
+    padding: 8px 13px;
+    border: 1px solid rgba(184, 111, 131, 0.25);
+    border-radius: 10px;
+    background: #FFFFFF;
+    color: var(--rose-deep);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    flex-shrink: 0;
+    transition: background 0.2s, color 0.2s;
+}
+
+.remove-entry:hover {
+    background: var(--blush);
+}
+
+.inline-status {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 11px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.inline-status.info {
+    background: #FDF4F6;
+    color: #794858;
+    border: 1px solid rgba(184, 111, 131, 0.22);
+}
+
+.inline-status.success {
+    background: #F1FAF4;
+    color: #276749;
+    border: 1px solid rgba(39, 103, 73, 0.22);
+}
+
+.inline-status.error {
+    background: #FFF2F2;
+    color: #9B2C2C;
+    border: 1px solid rgba(155, 44, 44, 0.22);
+}
+
 .empty-state {
     padding: 25px 15px;
     color: var(--text-light);
@@ -895,47 +964,20 @@ input {
     }
 }
 /* ==========================================
-   DASHBOARD — VISUAL POLISH
+   DASHBOARD — VISUAL POLISH & TYPOGRAPHY
 ========================================== */
 
-.overview-card,
 .content-card {
+    background: #FFFFFF;
+    border-radius: 22px;
     border: 1px solid rgba(184, 111, 131, 0.10);
     box-shadow: 0 8px 28px rgba(121, 72, 88, 0.055);
     transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.overview-card:hover,
 .content-card:hover {
     transform: translateY(-3px);
     box-shadow: 0 12px 32px rgba(121, 72, 88, 0.09);
-}
-
-.overview-card {
-    background: linear-gradient(
-        145deg,
-        #FFFFFF 0%,
-        #FFF8F8 100%
-    );
-}
-
-.overview-card h3 {
-    color: #794858;
-    font-size: 29px;
-    font-weight: 600;
-    letter-spacing: -0.8px;
-}
-
-.overview-card .card-icon {
-    background: #F9E1E6;
-    color: #B86F83;
-    border-radius: 14px;
-    padding: 11px;
-}
-
-.content-card {
-    background: #FFFFFF;
-    border-radius: 22px;
 }
 
 .daily-note {
@@ -945,11 +987,6 @@ input {
         #FDF0F2 100%
     );
 }
-/* ==========================================
-   SOFT LUXURY — TYPOGRAPHY
-========================================== */
-
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600&display=swap');
 
 body {
     font-family: 'DM Sans', sans-serif;
@@ -986,12 +1023,6 @@ h1, h2, h3 {
 .card-label {
     font-weight: 500;
     letter-spacing: 0.2px;
-}
-
-.overview-card h3 {
-    font-size: 32px;
-    font-weight: 600;
-    letter-spacing: -1.2px;
 }
 /* Soft Luxury — Welcome Decoration */
 
@@ -1167,4 +1198,149 @@ h1, h2, h3 {
     color: #794858;
     font-size: 21px;
     font-weight: 600;
+}
+
+/* ==========================================
+   GROCERY EXPLORER & BUDGET OPTIMIZER
+========================================== */
+
+.optimizer-controls {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 14px;
+    align-items: end;
+}
+
+.optimizer-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    color: #794858;
+}
+
+.optimizer-field input {
+    width: 100%;
+    padding: 11px 13px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #FFFDFD;
+    color: var(--rose-dark);
+    font-size: 14px;
+}
+
+.algo-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.algo-card {
+    padding: 20px;
+    border: 1px solid rgba(184, 111, 131, 0.18);
+    border-radius: 18px;
+    background: #FFFDFD;
+}
+
+.algo-card.recommended {
+    border-color: #B86F83;
+    background: linear-gradient(155deg, #FFFFFF 0%, #FDF2F5 100%);
+    box-shadow: 0 10px 26px rgba(184, 111, 131, 0.12);
+}
+
+.algo-badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+    background: #F9E1E6;
+    color: #794858;
+    margin-bottom: 10px;
+}
+
+.algo-card h3 {
+    font-size: 17px;
+    margin-bottom: 8px;
+}
+
+.algo-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin: 12px 0;
+    font-size: 12px;
+    color: #794858;
+}
+
+.algo-items {
+    margin: 12px 0 0;
+    padding-left: 16px;
+    font-size: 12px;
+    color: var(--text);
+}
+
+.algo-items li {
+    margin-bottom: 5px;
+}
+
+.grocery-table-wrap {
+    overflow-x: auto;
+    margin-top: 16px;
+}
+
+.grocery-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.grocery-table th,
+.grocery-table td {
+    padding: 11px 12px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+}
+
+.grocery-table th {
+    color: #794858;
+    font-weight: 600;
+    font-size: 12px;
+    background: #FFF8FA;
+}
+
+.price-badge {
+    display: inline-block;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: #F9E1E6;
+    color: #713F50;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.store-pill {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 8px;
+    background: #FDF0F2;
+    color: #794858;
+    font-size: 11px;
+    margin-left: 6px;
+}
+
+.table-action-btn {
+    padding: 6px 11px;
+    border: 1px solid rgba(184, 111, 131, 0.25);
+    border-radius: 9px;
+    background: #FFFFFF;
+    color: #794858;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.table-action-btn:hover {
+    background: #F9E1E6;
 }

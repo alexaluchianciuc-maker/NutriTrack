@@ -1,4 +1,3 @@
-
 from flask import Flask, send_from_directory, request, jsonify
 import requests
 import os
@@ -16,6 +15,7 @@ from database import (
     get_all_products,
     update_nutrition
 )
+from optimizer import compare_all_methods
 
 # ==========================================
 # CONFIGURATION
@@ -31,8 +31,17 @@ initialize_database()
 
 
 # ==========================================
-# CSV IMPORT
+# CSV IMPORT (PRICES + BASELINE NUTRITION)
 # ==========================================
+
+def _parse_optional_float(value):
+    if value is None:
+        return None
+    s = str(value).strip()
+    if not s:
+        return None
+    return float(s)
+
 
 def import_prices_from_csv():
 
@@ -96,11 +105,23 @@ def import_prices_from_csv():
                         skipped += 1
                         continue
 
-                    product_id = add_product(
-                        name,
-                        category,
-                        row.get("usda_fdc_id", "").strip() or None
-                    )
+                    fdc_id = (row.get("usda_fdc_id") or "").strip() or None
+                    product_id = add_product(name, category, fdc_id)
+
+                    # Populate baseline USDA-referenced macros if included in CSV
+                    cal = _parse_optional_float(row.get("calories_per_100g"))
+                    pro = _parse_optional_float(row.get("protein_per_100g"))
+                    fat = _parse_optional_float(row.get("fat_per_100g"))
+                    crb = _parse_optional_float(row.get("carbs_per_100g"))
+                    if cal is not None:
+                        update_nutrition(
+                            product_id=product_id,
+                            calories=cal,
+                            protein_g=pro if pro is not None else 0.0,
+                            fat_g=fat if fat is not None else 0.0,
+                            carbs_g=crb if crb is not None else 0.0,
+                            usda_fdc_id=fdc_id,
+                        )
 
                     with get_connection() as connection:
                         existing = connection.execute("""
@@ -131,7 +152,7 @@ def import_prices_from_csv():
                         quantity,
                         unit,
                         date,
-                        row.get("product_url", "").strip() or None
+                        (row.get("product_url") or "").strip() or None
                     )
 
                     imported += 1
@@ -139,8 +160,7 @@ def import_prices_from_csv():
                 except (ValueError, KeyError, TypeError):
                     skipped += 1
 
-        print(f"Imported price records: {imported}")
-        print(f"Skipped rows: {skipped}")
+        print(f"Imported price records: {imported}, skipped: {skipped}")
 
     except (PermissionError, OSError) as error:
         print("CSV import error:", error)
@@ -153,62 +173,19 @@ import_prices_from_csv()
 # USDA NUTRITION SEARCH
 # ==========================================
 
-def get_usda_nutrition(product_name):
-
-    api_key = os.getenv("USDA_API_KEY")
-
-    if not api_key:
-        raise ValueError("USDA API key is missing.")
-
-    response = requests.get(
-        USDA_URL,
-        params={
-            "query": product_name,
-            "api_key": api_key,
-            "pageSize": 10
-        },
-        timeout=20
-    )
-
-    response.raise_for_status()
-
-    foods = response.json().get("foods", [])
-
-    if not foods:
-        return None
-
-    # Prefer Foundation and SR Legacy records
-    preferred = [
-        food for food in foods
-        if food.get("dataType") in ["Foundation", "SR Legacy"]
-    ]
-
-    food = preferred[0] if preferred else foods[0]
-
+def _extract_food_macros(food):
     nutrients = {}
-
     for nutrient in food.get("foodNutrients", []):
-
         nutrient_id = nutrient.get("nutrientId")
         value = nutrient.get("value")
+        if value is not None:
+            nutrients[nutrient_id] = float(value)
 
-        if value is None:
-            continue
-
-        nutrients[nutrient_id] = float(value)
-
-    # USDA nutrient IDs per 100 g:
-    # 1008 = Energy (kcal)
-    # 1003 = Protein (g)
-    # 1004 = Total lipid / Fat (g)
-    # 1005 = Carbohydrate (g)
-
-    calories = next((nutrients.get(nutrient_id) for nutrient_id in (1008, 2047, 2048)
-                     if nutrients.get(nutrient_id) is not None), None)
-    protein = nutrients.get(1003)
-    fat = nutrients.get(1004)
-    carbs = nutrients.get(1005)
-
+    # Support Energy (1008) as well as Atwater General (2047) & Specific (2048)
+    calories = next(
+        (nutrients.get(nid) for nid in (1008, 2047, 2048) if nutrients.get(nid) is not None),
+        None
+    )
     if calories is None:
         return None
 
@@ -217,33 +194,41 @@ def get_usda_nutrition(product_name):
         "description": food.get("description"),
         "data_type": food.get("dataType"),
         "calories": calories,
-        "protein_g": protein,
-        "fat_g": fat,
-        "carbs_g": carbs
+        "protein_g": nutrients.get(1003, 0.0),
+        "fat_g": nutrients.get(1004, 0.0),
+        "carbs_g": nutrients.get(1005, 0.0),
     }
 
 
-# ==========================================
-# ENRICH ONE PRODUCT
-# ==========================================
+def search_usda_foods(product_name, max_results=6):
+    api_key = os.getenv("USDA_API_KEY", "").strip()
+    if not api_key or api_key == "your_usda_api_key_here":
+        return []
 
-def enrich_product(product):
-
-    nutrition = get_usda_nutrition(product["product_name"])
-
-    if not nutrition:
-        return None
-
-    update_nutrition(
-        product_id=product["id"],
-        calories=nutrition["calories"],
-        protein_g=nutrition["protein_g"],
-        fat_g=nutrition["fat_g"],
-        carbs_g=nutrition["carbs_g"],
-        usda_fdc_id=nutrition["fdc_id"]
+    response = requests.get(
+        USDA_URL,
+        params={
+            "query": product_name,
+            "api_key": api_key,
+            "pageSize": 15
+        },
+        timeout=12
     )
+    response.raise_for_status()
 
-    return nutrition
+    foods = response.json().get("foods", [])
+    preferred = [f for f in foods if f.get("dataType") in ("Foundation", "SR Legacy")]
+    others = [f for f in foods if f.get("dataType") not in ("Foundation", "SR Legacy")]
+
+    parsed = []
+    for f in preferred + others:
+        item = _extract_food_macros(f)
+        if item:
+            item["source"] = "USDA FoodData Central"
+            parsed.append(item)
+        if len(parsed) >= max_results:
+            break
+    return parsed
 
 
 # ==========================================
@@ -256,7 +241,7 @@ def home():
 
 
 # ==========================================
-# USDA FOOD SEARCH API
+# FOOD SEARCH API (LOCAL SQLITE + USDA)
 # ==========================================
 
 @app.route("/api/search-food")
@@ -265,25 +250,58 @@ def search_food():
     query = request.args.get("query", "").strip()
 
     if not query:
-        return jsonify({"error": "Please enter a food name"}), 400
+        return jsonify({"error": "Please enter a food name."}), 400
 
+    combined = []
+    seen_names = set()
+
+    # 1. Instant local Moldovan grocery & nutrition catalog (works offline!)
+    local_matches = search_products(query)
+    for prod in local_matches:
+        if prod.get("calories") is None:
+            continue
+        key = prod["product_name"].lower()
+        seen_names.add(key)
+        price_kg = prod.get("best_price_per_kg_or_liter")
+        combined.append({
+            "fdc_id": prod.get("usda_fdc_id") or f"LOCAL-{prod['id']}",
+            "description": prod["product_name"],
+            "category": prod.get("category"),
+            "data_type": "Local Moldovan Catalog",
+            "source": "Local SQLite + USDA Ref",
+            "calories": float(prod["calories"]),
+            "protein_g": float(prod.get("protein_g") or 0.0),
+            "fat_g": float(prod.get("fat_g") or 0.0),
+            "carbs_g": float(prod.get("carbs_g") or 0.0),
+            "best_price_per_kg_or_liter": price_kg,
+            "best_supermarket": prod.get("best_supermarket"),
+        })
+
+    # 2. Enrich with live USDA FoodData Central results if API key is active
+    usda_error = None
     try:
-        nutrition = get_usda_nutrition(query)
-
-        if not nutrition:
-            return jsonify({"error": "No matching USDA food found"}), 404
-
-        return jsonify(nutrition)
-
-    except ValueError as error:
-        return jsonify({"error": str(error)}), 500
-
+        usda_matches = search_usda_foods(query, max_results=6)
+        for item in usda_matches:
+            if item["description"].lower() not in seen_names:
+                combined.append(item)
     except requests.RequestException:
-        return jsonify({"error": "Could not connect to USDA"}), 502
+        usda_error = "USDA API unreachable; showing local database matches."
+
+    if not combined:
+        msg = "No matching foods found."
+        if usda_error:
+            msg = "No local foods matched, and USDA API could not be reached."
+        return jsonify({"foods": [], "message": msg}), 200
+
+    return jsonify({
+        "foods": combined,
+        "count": len(combined),
+        "notice": usda_error
+    })
 
 
 # ==========================================
-# PRODUCT DATABASE
+# PRODUCT DATABASE & PRICES
 # ==========================================
 
 @app.route("/api/products")
@@ -299,92 +317,36 @@ def products():
     return jsonify(results)
 
 
-# ==========================================
-# ENRICH ALL PRODUCTS WITH USDA DATA
-# ==========================================
-
-@app.route("/api/products/enrich-nutrition", methods=["POST"])
-def enrich_all_products():
-
-    products_list = get_all_products()
-
-    updated = []
-    failed = []
-
-    for product in products_list:
-
-        if product.get("calories") is not None:
-            continue
-
-        try:
-            nutrition = enrich_product(product)
-
-            if nutrition:
-                updated.append({
-                    "product": product["product_name"],
-                    "nutrition": nutrition
-                })
-            else:
-                failed.append(product["product_name"])
-
-        except (requests.RequestException, ValueError) as error:
-            failed.append({
-                "product": product["product_name"],
-                "error": str(error)
-            })
-
-    return jsonify({
-        "updated_count": len(updated),
-        "failed_count": len(failed),
-        "updated_products": updated,
-        "failed_products": failed
-    })
-
-
-# ==========================================
-# ENRICH ONE PRODUCT
-# ==========================================
-
-@app.route("/api/products/<int:product_id>/nutrition", methods=["POST"])
-def enrich_one_product(product_id):
-
-    product = next(
-        (
-            item for item in get_all_products()
-            if item["id"] == product_id
-        ),
-        None
-    )
-
-    if not product:
-        return jsonify({"error": "Product not found"}), 404
-
-    try:
-        nutrition = enrich_product(product)
-
-        if not nutrition:
-            return jsonify({"error": "No USDA nutrition data found"}), 404
-
-        return jsonify({
-            "product": product["product_name"],
-            "nutrition": nutrition
-        })
-
-    except ValueError as error:
-        return jsonify({"error": str(error)}), 500
-
-    except requests.RequestException:
-        return jsonify({"error": "USDA connection failed"}), 502
-
-
-# ==========================================
-# SUPERMARKET PRICES
-# ==========================================
-
 @app.route("/api/products/<int:product_id>/prices")
 def product_prices(product_id):
 
     return jsonify(get_product_prices(product_id))
+
+
+# ==========================================
+# BUDGET & NUTRIENT OPTIMIZER API
+# ==========================================
+
+@app.route("/api/optimize-plan", methods=["POST"])
+def optimize_plan():
+    payload = request.get_json(silent=True) or {}
+    try:
+        budget_mdl = float(payload.get("budget_mdl", 80.0))
+        targets = {
+            "calories": float(payload.get("calories", 2000.0)),
+            "protein_g": float(payload.get("protein_g", 100.0)),
+            "fat_g": float(payload.get("fat_g", 65.0)),
+            "carbs_g": float(payload.get("carbs_g", 250.0)),
+        }
+    except (ValueError, TypeError):
+        return jsonify({"error": "Invalid numeric parameters for optimization."}), 400
+
+    if budget_mdl <= 0 or targets["calories"] <= 0:
+        return jsonify({"error": "Budget and calorie target must be positive."}), 400
+
+    all_prods = get_all_products()
+    comparison = compare_all_methods(all_prods, budget_mdl, targets)
+    return jsonify(comparison)
 
 
 # ==========================================
@@ -398,8 +360,9 @@ def api_status():
         "application": "NutriTrack",
         "status": "running",
         "database": "connected",
-        "nutrition_source": "USDA FoodData Central",
-        "price_source": "Local supermarket dataset"
+        "products_count": len(get_all_products()),
+        "nutrition_source": "USDA FoodData Central + Local Moldovan Catalog",
+        "price_source": "Local supermarket dataset (Linella, Kaufland, Nr.1, Metro)"
     })
 
 

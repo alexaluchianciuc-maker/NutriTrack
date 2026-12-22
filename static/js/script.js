@@ -262,13 +262,56 @@ function renderFoodDiary() {
 
 
 // ------------------------------------------
-// 7. SEARCH USDA FOOD DATABASE
+// 7. INLINE STATUS & SEARCH FOOD DATABASE
 // ------------------------------------------
+
+function showStatusMessage(elementId, message, type = "info") {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.textContent = message;
+    el.className = `inline-status ${type}`;
+    el.hidden = !message;
+}
+
+function clearStatusMessage(elementId) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    el.textContent = "";
+    el.hidden = true;
+}
+
+function bindEnterKey(inputId, handler) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+    input.addEventListener("keydown", function(event) {
+        if (event.key === "Enter") {
+            event.preventDefault();
+            handler();
+        }
+    });
+}
+
+function selectFoodItem(food) {
+    selectedFood = food;
+    const resultsContainer = document.getElementById("search-results");
+    resultsContainer.innerHTML = "";
+
+    const selectedMessage = document.createElement("p");
+    const priceText = food.best_price_per_kg_or_liter != null
+        ? ` — ${Number(food.best_price_per_kg_or_liter).toFixed(2)} MDL/kg (${food.best_supermarket})`
+        : "";
+    selectedMessage.textContent =
+        `Selected: ${food.description} (${Number(food.calories || 0).toFixed(0)} kcal/100g${priceText})`;
+
+    resultsContainer.appendChild(selectedMessage);
+    clearStatusMessage("food-status");
+}
 
 async function searchFood(foodName) {
     const resultsContainer = document.getElementById("search-results");
 
     resultsContainer.textContent = "Searching for food...";
+    clearStatusMessage("food-status");
 
     selectedFood = null;
 
@@ -287,6 +330,10 @@ async function searchFood(foodName) {
 
         resultsContainer.innerHTML = "";
 
+        if (data.notice) {
+            showStatusMessage("food-status", data.notice, "info");
+        }
+
         if (!data.foods || data.foods.length === 0) {
             resultsContainer.textContent = "No foods found.";
             return;
@@ -295,18 +342,23 @@ async function searchFood(foodName) {
         data.foods.forEach(function(food) {
             const foodButton = document.createElement("button");
             foodButton.type = "button";
-            foodButton.textContent = food.description;
+
+            const metaParts = [];
+            if (food.calories != null) {
+                metaParts.push(`${Number(food.calories).toFixed(0)} kcal/100g`);
+            }
+            if (food.best_price_per_kg_or_liter != null) {
+                metaParts.push(`${Number(food.best_price_per_kg_or_liter).toFixed(2)} MDL (${food.best_supermarket})`);
+            } else if (food.source) {
+                metaParts.push(food.source);
+            }
+
+            foodButton.textContent = metaParts.length > 0
+                ? `${food.description} · ${metaParts.join(" · ")}`
+                : food.description;
 
             foodButton.addEventListener("click", function() {
-                selectedFood = food;
-
-                resultsContainer.innerHTML = "";
-
-                const selectedMessage = document.createElement("p");
-                selectedMessage.textContent =
-                    "Selected: " + food.description;
-
-                resultsContainer.appendChild(selectedMessage);
+                selectFoodItem(food);
             });
 
             resultsContainer.appendChild(foodButton);
@@ -320,66 +372,88 @@ async function searchFood(foodName) {
     }
 }
 
-document.getElementById("search-food").addEventListener("click", function() {
+function handleSearchFood() {
     const foodName = document.getElementById("food-search").value.trim();
 
     if (!foodName) {
-        alert("Please enter a food name.");
+        showStatusMessage("food-status", "Please enter a food name before searching.", "error");
         return;
     }
 
     searchFood(foodName);
-});
+}
+
+document.getElementById("search-food").addEventListener("click", handleSearchFood);
+bindEnterKey("food-search", handleSearchFood);
 
 
 // ------------------------------------------
 // 8. ADD FOOD TO DIARY
 // ------------------------------------------
 
-function getNutrientValue(nutrients, nutrientName) {
+function getNutrientValue(nutrients, nutrientNames) {
+    const names = Array.isArray(nutrientNames) ? nutrientNames : [nutrientNames];
     const nutrient = nutrients.find(function(item) {
-        return item.nutrientName === nutrientName;
+        return names.includes(item.nutrientName);
     });
 
     return nutrient ? Number(nutrient.value) || 0 : 0;
 }
 
-document.getElementById("add-food").addEventListener("click", function() {
+function extractMacrosPer100g(food) {
+    if (food && food.calories != null) {
+        return {
+            calories: Number(food.calories),
+            protein: Number(food.protein_g || 0),
+            fat: Number(food.fat_g || 0),
+            carbs: Number(food.carbs_g || 0)
+        };
+    }
+
+    const nutrients = (food && food.foodNutrients) || [];
+    const energy = nutrients.find(function(item) {
+        const name = item.nutrientName || "";
+        const isEnergyName =
+            name === "Energy" ||
+            name === "Energy (Atwater General Factors)" ||
+            name === "Energy (Atwater Specific Factors)";
+        return isEnergyName && String(item.unitName || "").toLowerCase() === "kcal";
+    });
+
+    if (!energy) return null;
+
+    return {
+        calories: Number(energy.value) || 0,
+        protein: getNutrientValue(nutrients, ["Protein"]),
+        fat: getNutrientValue(nutrients, ["Total lipid (fat)"]),
+        carbs: getNutrientValue(nutrients, ["Carbohydrate, by difference"])
+    };
+}
+
+function handleAddFood() {
     if (!selectedFood) {
-        alert("Please search for and select a food first.");
+        showStatusMessage("food-status", "Please search for and select a food first.", "error");
         return;
     }
 
     const grams = Number(document.getElementById("food-grams").value);
 
     if (!Number.isFinite(grams) || grams <= 0) {
-        alert("Please enter a valid amount in grams.");
+        showStatusMessage("food-status", "Please enter a valid amount in grams (> 0).", "error");
         return;
     }
 
-    const nutrients = selectedFood.foodNutrients || [];
+    const macros = extractMacrosPer100g(selectedFood);
 
-    const energy = nutrients.find(function(item) {
-        return item.nutrientName === "Energy" &&
-            String(item.unitName).toLowerCase() === "kcal";
-    });
-
-    if (!energy) {
-        alert("Calorie information is unavailable for this food.");
+    if (!macros || !Number.isFinite(macros.calories)) {
+        showStatusMessage("food-status", "Calorie information is unavailable for this food.", "error");
         return;
     }
 
-    const calories = Number(energy.value) * grams / 100;
-
-    const protein =
-        getNutrientValue(nutrients, "Protein") * grams / 100;
-
-    const fat =
-        getNutrientValue(nutrients, "Total lipid (fat)") * grams / 100;
-
-    const carbs =
-        getNutrientValue(nutrients, "Carbohydrate, by difference") *
-        grams / 100;
+    const calories = macros.calories * grams / 100;
+    const protein = macros.protein * grams / 100;
+    const fat = macros.fat * grams / 100;
+    const carbs = macros.carbs * grams / 100;
 
     const foodEntry = {
         id: Date.now().toString() + Math.random().toString(16).slice(2),
@@ -398,8 +472,8 @@ document.getElementById("add-food").addEventListener("click", function() {
 
     document.getElementById("food-grams").value = "";
     document.getElementById("food-search").value = "";
-    document.getElementById("search-results").textContent =
-        "Food added successfully!";
+    document.getElementById("search-results").textContent = "";
+    showStatusMessage("food-status", `Added ${grams} g of ${selectedFood.description} (${calories.toFixed(0)} kcal).`, "success");
 
     selectedFood = null;
 
@@ -407,7 +481,10 @@ document.getElementById("add-food").addEventListener("click", function() {
     updateDashboard();
     updateNutritionCharts();
     updateWeeklyInsights();
-});
+}
+
+document.getElementById("add-food").addEventListener("click", handleAddFood);
+bindEnterKey("food-grams", handleAddFood);
 
 
 // ------------------------------------------
@@ -446,8 +523,8 @@ function updateWaterTracker() {
 }
 
 function addWater(amount) {
-    if (!Number.isFinite(amount) || amount <= 0) {
-        alert("Please enter a valid water amount.");
+    if (!Number.isFinite(amount) || amount <= 0 || amount > 10000) {
+        showStatusMessage("water-status-msg", "Please enter a valid water amount (1–10000 ml).", "error");
         return;
     }
 
@@ -461,6 +538,7 @@ function addWater(amount) {
 
     updateWaterTracker();
     updateWeeklyInsights();
+    showStatusMessage("water-status-msg", `Recorded +${amount} ml of water.`, "success");
 }
 
 document.querySelectorAll("[data-water-amount]").forEach(function(button) {
@@ -469,25 +547,41 @@ document.querySelectorAll("[data-water-amount]").forEach(function(button) {
     });
 });
 
-document.getElementById("add-water").addEventListener("click", function() {
+function handleCustomWater() {
     const amount = Number(document.getElementById("custom-water").value);
 
     if (!Number.isFinite(amount) || amount <= 0) {
-        alert("Please enter a valid amount in millilitres.");
+        showStatusMessage("water-status-msg", "Please enter a valid amount in millilitres.", "error");
         return;
     }
 
     addWater(amount);
-
     document.getElementById("custom-water").value = "";
-});
+}
+
+document.getElementById("add-water").addEventListener("click", handleCustomWater);
+bindEnterKey("custom-water", handleCustomWater);
+
+let resetWaterPending = false;
+let resetWaterTimer = null;
 
 document.getElementById("reset-water").addEventListener("click", function() {
-    const confirmed = confirm(
-        "Clear all water entries recorded today?"
-    );
+    const resetBtn = document.getElementById("reset-water");
+    if (!resetWaterPending) {
+        resetWaterPending = true;
+        resetBtn.textContent = "Click again to confirm clearing today's water";
+        showStatusMessage("water-status-msg", "Click the clear button once more to confirm.", "info");
+        clearTimeout(resetWaterTimer);
+        resetWaterTimer = setTimeout(function() {
+            resetWaterPending = false;
+            resetBtn.textContent = "Clear today's water entries";
+        }, 4000);
+        return;
+    }
 
-    if (!confirmed) return;
+    clearTimeout(resetWaterTimer);
+    resetWaterPending = false;
+    resetBtn.textContent = "Clear today's water entries";
 
     const today = getLocalDate();
 
@@ -499,6 +593,7 @@ document.getElementById("reset-water").addEventListener("click", function() {
 
     updateWaterTracker();
     updateWeeklyInsights();
+    showStatusMessage("water-status-msg", "Today's water entries have been cleared.", "success");
 });
 
 
@@ -558,12 +653,12 @@ function renderWeightList() {
     });
 }
 
-document.getElementById("add-weight").addEventListener("click", function() {
+function handleAddWeight() {
     const date = document.getElementById("weight-date").value;
     const weight = Number(document.getElementById("weight-value").value);
 
     if (!date || !Number.isFinite(weight) || weight <= 0 || weight > 500) {
-        alert("Please enter a valid date and weight.");
+        showStatusMessage("weight-status", "Please enter a valid date and weight (0.1–500 kg).", "error");
         return;
     }
 
@@ -584,7 +679,11 @@ document.getElementById("add-weight").addEventListener("click", function() {
     renderWeightList();
     updateWeightChart();
     updateDashboard();
-});
+    showStatusMessage("weight-status", `Saved weight entry (${weight.toFixed(1)} kg on ${date}).`, "success");
+}
+
+document.getElementById("add-weight").addEventListener("click", handleAddWeight);
+bindEnterKey("weight-value", handleAddWeight);
 
 
 // ------------------------------------------
@@ -654,63 +753,77 @@ function updateNutritionCharts() {
     const calorieCanvas = document.getElementById("nutrition-chart");
     const macroCanvas = document.getElementById("macro-chart");
 
-    const hasFood = foodEntries.length > 0;
+    const hasWeeklyFood = foodEntries.length > 0;
+    const totals = getDailyNutrition(selectedDate);
+    const hasDailyFood =
+        totals.calories > 0 ||
+        totals.protein > 0 ||
+        totals.fat > 0 ||
+        totals.carbs > 0;
 
     document.getElementById("nutrition-chart-empty").style.display =
-        hasFood ? "none" : "block";
+        hasWeeklyFood ? "none" : "block";
 
     document.getElementById("macro-chart-empty").style.display =
-        hasFood ? "none" : "block";
+        hasDailyFood ? "none" : "block";
 
     if (calorieCanvas) {
-        calorieCanvas.style.display = hasFood ? "block" : "none";
+        calorieCanvas.style.display = hasWeeklyFood ? "block" : "none";
     }
 
     if (macroCanvas) {
-        macroCanvas.style.display = hasFood ? "block" : "none";
+        macroCanvas.style.display = hasDailyFood ? "block" : "none";
     }
 
-    if (!hasFood || typeof Chart === "undefined") return;
+    if (nutritionChart) {
+        nutritionChart.destroy();
+        nutritionChart = null;
+    }
 
-    if (nutritionChart) nutritionChart.destroy();
+    if (macroChart) {
+        macroChart.destroy();
+        macroChart = null;
+    }
 
-    nutritionChart = createChart(
-        "nutrition-chart",
-        "line",
-        labels,
-        [{
-            label: "Calories recorded (kcal)",
-            data: calories,
-            borderColor: "#B86F83",
-            backgroundColor: "rgba(233, 174, 190, 0.25)",
-            fill: true,
-            tension: 0.35
-        }]
-    );
+    if (typeof Chart === "undefined") return;
 
-    const totals = getDailyNutrition(selectedDate);
+    if (hasWeeklyFood) {
+        nutritionChart = createChart(
+            "nutrition-chart",
+            "line",
+            labels,
+            [{
+                label: "Calories recorded (kcal)",
+                data: calories,
+                borderColor: "#B86F83",
+                backgroundColor: "rgba(233, 174, 190, 0.25)",
+                fill: true,
+                tension: 0.35
+            }]
+        );
+    }
 
-    if (macroChart) macroChart.destroy();
-
-    macroChart = createChart(
-        "macro-chart",
-        "doughnut",
-        ["Protein", "Fat", "Carbohydrates"],
-        [{
-            data: [
-                totals.protein,
-                totals.fat,
-                totals.carbs
-            ],
-            backgroundColor: [
-                "#B86F83",
-                "#E9AEBE",
-                "#F2C6D0"
-            ],
-            borderWidth: 2,
-            borderColor: "#FFFFFF"
-        }]
-    );
+    if (hasDailyFood) {
+        macroChart = createChart(
+            "macro-chart",
+            "doughnut",
+            ["Protein", "Fat", "Carbohydrates"],
+            [{
+                data: [
+                    totals.protein,
+                    totals.fat,
+                    totals.carbs
+                ],
+                backgroundColor: [
+                    "#B86F83",
+                    "#E9AEBE",
+                    "#F2C6D0"
+                ],
+                borderWidth: 2,
+                borderColor: "#FFFFFF"
+            }]
+        );
+    }
 }
 
 
@@ -850,15 +963,52 @@ function updateWeeklyInsights() {
                 label: "Food entries",
                 data: foodCounts,
                 backgroundColor: "#E9AEBE",
-                borderRadius: 7
+                borderRadius: 7,
+                yAxisID: "y"
             },
             {
                 label: "Water (ml)",
                 data: waterAmounts,
                 backgroundColor: "#B86F83",
-                borderRadius: 7
+                borderRadius: 7,
+                yAxisID: "y1"
             }
-        ]
+        ],
+        {
+            scales: {
+                x: {
+                    ticks: { color: "#A58B94" },
+                    grid: { display: false }
+                },
+                y: {
+                    type: "linear",
+                    position: "left",
+                    beginAtZero: true,
+                    ticks: {
+                        color: "#A58B94",
+                        stepSize: 1
+                    },
+                    title: {
+                        display: true,
+                        text: "Food entries",
+                        color: "#794858"
+                    },
+                    grid: { color: "#F5E8EC" }
+                },
+                y1: {
+                    type: "linear",
+                    position: "right",
+                    beginAtZero: true,
+                    ticks: { color: "#794858" },
+                    title: {
+                        display: true,
+                        text: "Water (ml)",
+                        color: "#794858"
+                    },
+                    grid: { drawOnChartArea: false }
+                }
+            }
+        }
     );
 }
 
@@ -902,7 +1052,248 @@ function updateDashboard() {
 
 
 // ------------------------------------------
-// 16. INITIALIZE APPLICATION
+// 16. GROCERY PRICES & BUDGET OPTIMIZER
+// ------------------------------------------
+
+async function showProductPrices(productId, productName) {
+    const breakdownCard = document.getElementById("store-breakdown-card");
+    if (!breakdownCard) return;
+
+    breakdownCard.hidden = false;
+    breakdownCard.className = "inline-status info";
+    breakdownCard.textContent = `Loading store offers for ${productName}...`;
+
+    try {
+        const response = await fetch(`/api/products/${productId}/prices`);
+        const prices = await response.json();
+
+        if (!response.ok || !Array.isArray(prices) || prices.length === 0) {
+            breakdownCard.textContent = `No store comparison rows found for ${productName}.`;
+            return;
+        }
+
+        breakdownCard.innerHTML = "";
+        const heading = document.createElement("strong");
+        heading.textContent = `${productName} — Store Comparison: `;
+        breakdownCard.appendChild(heading);
+
+        prices.forEach(function(offer) {
+            const pill = document.createElement("span");
+            pill.className = "store-pill";
+            const unitCost = offer.price_per_kg_or_liter != null
+                ? `${Number(offer.price_per_kg_or_liter).toFixed(2)} MDL/kg·L`
+                : `${Number(offer.price_mdl).toFixed(2)} MDL`;
+            pill.textContent = `${offer.supermarket}: ${Number(offer.price_mdl).toFixed(2)} MDL (${offer.package_quantity}${offer.package_unit}) · ${unitCost} · ${offer.date_collected}`;
+            breakdownCard.appendChild(pill);
+        });
+    } catch (error) {
+        console.error("Price breakdown error:", error);
+        breakdownCard.className = "inline-status error";
+        breakdownCard.textContent = "Could not load store price comparison.";
+    }
+}
+
+async function loadGroceryProducts(query = "") {
+    const tbody = document.getElementById("grocery-table-body");
+    if (!tbody) return;
+
+    try {
+        const url = query
+            ? `/api/products?query=${encodeURIComponent(query)}`
+            : "/api/products";
+        const response = await fetch(url);
+        const products = await response.json();
+
+        tbody.innerHTML = "";
+
+        if (!Array.isArray(products) || products.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="empty-state">No local grocery products matched your filter.</td></tr>';
+            return;
+        }
+
+        products.forEach(function(product) {
+            const tr = document.createElement("tr");
+
+            const tdName = document.createElement("td");
+            const strong = document.createElement("strong");
+            strong.textContent = product.product_name;
+            tdName.appendChild(strong);
+
+            const tdCategory = document.createElement("td");
+            tdCategory.textContent = product.category || "—";
+
+            const tdMacros = document.createElement("td");
+            tdMacros.textContent = `${Number(product.calories || 0).toFixed(0)} kcal · P ${Number(product.protein_g || 0).toFixed(1)}g · F ${Number(product.fat_g || 0).toFixed(1)}g · C ${Number(product.carbs_g || 0).toFixed(1)}g`;
+
+            const tdPrice = document.createElement("td");
+            const badge = document.createElement("span");
+            badge.className = "price-badge";
+            badge.textContent = product.best_price_per_kg_or_liter != null
+                ? `${Number(product.best_price_per_kg_or_liter).toFixed(2)} MDL`
+                : "N/A";
+            tdPrice.appendChild(badge);
+
+            const tdStore = document.createElement("td");
+            tdStore.textContent = product.best_supermarket
+                ? `${product.best_supermarket} (${product.offer_count || 1} offers)`
+                : "—";
+
+            const tdActions = document.createElement("td");
+            const compareBtn = document.createElement("button");
+            compareBtn.type = "button";
+            compareBtn.className = "table-action-btn";
+            compareBtn.textContent = "Stores";
+            compareBtn.addEventListener("click", function() {
+                showProductPrices(product.id, product.product_name);
+            });
+
+            const logBtn = document.createElement("button");
+            logBtn.type = "button";
+            logBtn.className = "table-action-btn";
+            logBtn.style.marginLeft = "6px";
+            logBtn.textContent = "Log";
+            logBtn.addEventListener("click", function() {
+                const foodNav = document.querySelector('.nav-link[data-section="food-diary"]');
+                if (foodNav) foodNav.click();
+                selectFoodItem({
+                    fdc_id: product.usda_fdc_id || `local-${product.id}`,
+                    description: product.product_name,
+                    calories: product.calories,
+                    protein_g: product.protein_g,
+                    fat_g: product.fat_g,
+                    carbs_g: product.carbs_g,
+                    best_price_per_kg_or_liter: product.best_price_per_kg_or_liter,
+                    best_supermarket: product.best_supermarket
+                });
+                const gramsInput = document.getElementById("food-grams");
+                if (gramsInput) gramsInput.focus();
+            });
+
+            tdActions.appendChild(compareBtn);
+            tdActions.appendChild(logBtn);
+
+            tr.appendChild(tdName);
+            tr.appendChild(tdCategory);
+            tr.appendChild(tdMacros);
+            tr.appendChild(tdPrice);
+            tr.appendChild(tdStore);
+            tr.appendChild(tdActions);
+
+            tbody.appendChild(tr);
+        });
+    } catch (error) {
+        console.error("Failed to load grocery products:", error);
+        tbody.innerHTML = '<tr><td colspan="6" class="empty-state">Unable to load supermarket index from server.</td></tr>';
+    }
+}
+
+async function runBudgetOptimizer() {
+    const budget = Number(document.getElementById("opt-budget").value);
+    const calories = Number(document.getElementById("opt-calories").value);
+    const protein = Number(document.getElementById("opt-protein").value);
+    const fat = Number(document.getElementById("opt-fat").value);
+    const carbs = Number(document.getElementById("opt-carbs").value);
+    const resultsGrid = document.getElementById("optimizer-results");
+
+    if (!Number.isFinite(budget) || budget < 15 || !Number.isFinite(calories) || calories < 500) {
+        showStatusMessage("optimizer-status", "Please enter a valid daily budget (>= 15 MDL) and calorie target (>= 500 kcal).", "error");
+        return;
+    }
+
+    showStatusMessage("optimizer-status", "Running Cheapest-First Greedy, Nutrient-Aware Greedy, and Integer Dynamic Programming...", "info");
+
+    try {
+        const response = await fetch("/api/optimize-plan", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                budget_mdl: budget,
+                calories: calories,
+                protein_g: protein,
+                fat_g: fat,
+                carbs_g: carbs
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showStatusMessage("optimizer-status", data.error || "Optimization failed.", "error");
+            return;
+        }
+
+        const reduction = Number(data.deviation_reduction_vs_cheapest_pct || 0);
+        showStatusMessage(
+            "optimizer-status",
+            `Evaluated ${data.item_pool_size} local foods. Recommended: ${data.recommended.method_name} (${data.recommended.macro_deviation_pct.toFixed(1)}% macro deviation, ${reduction.toFixed(1)}% improvement vs. Cheapest-First Greedy).`,
+            "success"
+        );
+
+        resultsGrid.innerHTML = "";
+        (data.methods || []).forEach(function(method) {
+            const isRecommended = data.recommended && method.method_id === data.recommended.method_id;
+            const card = document.createElement("article");
+            card.className = isRecommended ? "algo-card recommended" : "algo-card";
+
+            const badge = document.createElement("span");
+            badge.className = "algo-badge";
+            badge.textContent = isRecommended ? "RECOMMENDED · OPTIMAL" : "BASELINE";
+
+            const title = document.createElement("h3");
+            title.textContent = method.method_name;
+
+            const metrics = document.createElement("div");
+            metrics.className = "algo-metrics";
+            metrics.innerHTML = `
+                <div><strong>Cost:</strong> ${Number(method.total_cost_mdl).toFixed(2)} / ${Number(method.budget_mdl).toFixed(0)} MDL</div>
+                <div><strong>Macro Error:</strong> ${Number(method.macro_deviation_pct).toFixed(1)}%</div>
+                <div><strong>Calories:</strong> ${Number(method.totals.calories).toFixed(0)} kcal</div>
+                <div><strong>Protein:</strong> ${Number(method.totals.protein_g).toFixed(1)} g</div>
+                <div><strong>Fat / Carbs:</strong> ${Number(method.totals.fat_g).toFixed(0)}g / ${Number(method.totals.carbs_g).toFixed(0)}g</div>
+                <div><strong>Runtime:</strong> ${Number(method.runtime_ms).toFixed(2)} ms</div>
+            `;
+
+            const list = document.createElement("ul");
+            list.className = "algo-items";
+            (method.items || []).forEach(function(item) {
+                const li = document.createElement("li");
+                li.textContent = `${item.product_name} (${item.grams}g · ${Number(item.cost_mdl).toFixed(2)} MDL at ${item.supermarket})`;
+                list.appendChild(li);
+            });
+
+            card.appendChild(badge);
+            card.appendChild(title);
+            card.appendChild(metrics);
+            card.appendChild(list);
+            resultsGrid.appendChild(card);
+        });
+    } catch (error) {
+        console.error("Optimizer request failed:", error);
+        showStatusMessage("optimizer-status", "Could not run the meal optimizer on the server.", "error");
+    }
+}
+
+const filterBtn = document.getElementById("filter-products-btn");
+if (filterBtn) {
+    filterBtn.addEventListener("click", function() {
+        loadGroceryProducts(document.getElementById("product-filter").value.trim());
+    });
+}
+bindEnterKey("product-filter", function() {
+    loadGroceryProducts(document.getElementById("product-filter").value.trim());
+});
+
+const runOptimizerBtn = document.getElementById("run-optimizer");
+if (runOptimizerBtn) {
+    runOptimizerBtn.addEventListener("click", runBudgetOptimizer);
+}
+["opt-budget", "opt-calories", "opt-protein", "opt-fat", "opt-carbs"].forEach(function(id) {
+    bindEnterKey(id, runBudgetOptimizer);
+});
+
+
+// ------------------------------------------
+// 17. INITIALIZE APPLICATION
 // ------------------------------------------
 
 renderFoodDiary();
@@ -912,5 +1303,7 @@ updateDashboard();
 updateNutritionCharts();
 updateWeightChart();
 updateWeeklyInsights();
+loadGroceryProducts();
+runBudgetOptimizer();
 
 console.log("NutriTrack is ready!");

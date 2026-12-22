@@ -1,5 +1,78 @@
-
-product_name,category,supermarket,price_mdl,package_quantity,package_unit,price_per_kg_or_liter,date_collected,product_url,usda_fdc_id
-Rice,Grains,Linella,35.99,1,kg,35.99,2026-12-19,,
-Rice,Grains,Kaufland,32.50,1,kg,32.50,2026-12-19,,
-Rice,Grains,Nr.1,36.90,1,kg,36.90,2026-12-19,,
+product_name,category,supermarket,price_mdl,package_quantity,package_unit,price_per_kg_or_liter,date_collected,product_url,usda_fdc_id,calories_per_100g,protein_per_100g,fat_per_100g,carbs_per_100g
+Rice,Grains,Kaufland,32.50,1,kg,32.50,2026-12-19,https://www.kaufland.md/,169756,365,7.1,0.7,80.0
+Rice,Grains,Linella,35.99,1,kg,35.99,2026-12-19,https://www.linella.md/,169756,365,7.1,0.7,80.0
+Rice,Grains,Nr.1,36.90,1,kg,36.90,2026-12-19,https://nr1.md/,169756,365,7.1,0.7,80.0
+Buckwheat,Grains,Kaufland,34.90,1,kg,34.90,2026-12-19,https://www.kaufland.md/,170286,343,13.3,3.4,71.5
+Buckwheat,Grains,Linella,37.50,1,kg,37.50,2026-12-19,https://www.linella.md/,170286,343,13.3,3.4,71.5
+Buckwheat,Grains,Nr.1,38.90,1,kg,38.90,2026-12-19,https://nr1.md/,170286,343,13.3,3.4,71.5
+Rolled Oats,Grains,Kaufland,21.50,500,g,43.00,2026-12-19,https://www.kaufland.md/,173904,389,16.9,6.9,66.3
+Rolled Oats,Grains,Linella,23.90,500,g,47.80,2026-12-19,https://www.linella.md/,173904,389,16.9,6.9,66.3
+Rolled Oats,Grains,Metro,39.90,1,kg,39.90,2026-12-19,https://www.metro.md/,173904,389,16.9,6.9,66.3
+Whole Wheat Pasta,Grains,Kaufland,26.90,500,g,53.80,2026-12-19,https://www.kaufland.md/,168927,348,14.6,1.5,71.2
+Whole Wheat Pasta,Grains,Linella,28.50,500,g,57.00,2026-12-19,https://www.linella.md/,168927,348,14.6,1.5,71.2
+Whole Wheat Bread,Grains,Linella,16.50,500,g,33.00,2026-12-19,https://www.linella.md/,172688,247,13.0,3.4,41.3
+Whole Wheat Bread,Grains,Kaufland,15.90,500,g,31.80,2026-12-19,https://www.kaufland.md/,172688,247,13.0,3.4,41.3
+Potatoes,Vegetables,Kaufland,12.90,1,kg,12.90,2026-12-19,https://www.kaufland.md/,170026,77,2.0,0.1,17.5
+Potatoes,Vegetables,Linella,14.50,1,kg,14.50,2026-12-19,https://www.linella.md/,170026,77,2.0,0.1,17.5
+Potatoes,Vegetables,Nr.1,15.20,1,kg,15.20,2026-12-19,https://nr1.md/,170026,77,2.0,0.1,17.5
+Chicken Breast,Protein,Kaufland,104.90,1,kg,104.90,2026-12-19,https://www.kaufland.md/,171077,165,31.0,3.6,0.0
+Chicken Breast,Protein,Linella,112.00,1,kg,112.00,2026-12-19,https://www.linella.md/,171077,165,31.0,3.6,0.0
+Chicken Breast,Protein,Metro,99.50,1,kg,99.50,2026-12-19,https://www.metro.md/,171077,165,31.0,3.6,0.0
+Chicken Eggs,Protein,Kaufland,39.90,600,g,66.50,2026-12-19,https://www.kaufland.md/,171287,143,12.6,9.5,0.7
+Chicken Eggs,Protein,Linella,42.50,600,g,70.83,2026-12-19,https://www.linella.md/,171287,143,12.6,9.5,0.7
+Chicken Eggs,Protein,Nr.1,43.90,600,g,73.17,2026-12-19,https://nr1.md/,171287,143,12.6,9.5,0.7
+Red Lentils,Protein,Kaufland,29.90,500,g,59.80,2026-12-19,https://www.kaufland.md/,172420,352,24.6,1.1,63.4
+Red Lentils,Protein,Linella,32.50,500,g,65.00,2026-12-19,https://www.linella.md/,172420,352,24.6,1.1,63.4
+Red Lentils,Protein,Metro,54.90,1,kg,54.90,2026-12-19,https://www.metro.md/,172420,352,24.6,1.1,63.4
+Dry Chickpeas,Protein,Kaufland,31.90,500,g,63.80,2026-12-19,https://www.kaufland.md/,173756,364,19.3,6.0,60.7
+Dry Chickpeas,Protein,Linella,34.50,500,g,69.00,2026-12-19,https://www.linella.md/,173756,364,19.3,6.0,60.7
+White Beans,Protein,Kaufland,44.90,1,kg,44.90,2026-12-19,https://www.kaufland.md/,175200,333,23.4,0.8,60.3
+White Beans,Protein,Linella,47.50,1,kg,47.50,2026-12-19,https://www.linella.md/,175200,333,23.4,0.8,60.3
+Canned Tuna in Water,Protein,Kaufland,34.90,160,g,218.13,2026-12-19,https://www.kaufland.md/,175159,116,25.5,0.8,0.0
+Canned Tuna in Water,Protein,Linella,37.90,160,g,236.88,2026-12-19,https://www.linella.md/,175159,116,25.5,0.8,0.0
+Atlantic Salmon Fillet,Protein,Metro,289.00,1,kg,289.00,2026-12-19,https://www.metro.md/,175167,208,20.4,13.4,0.0
+Atlantic Salmon Fillet,Protein,Kaufland,315.00,1,kg,315.00,2026-12-19,https://www.kaufland.md/,175167,208,20.4,13.4,0.0
+Turkey Breast,Protein,Kaufland,129.00,1,kg,129.00,2026-12-19,https://www.kaufland.md/,171450,135,30.1,1.0,0.0
+Turkey Breast,Protein,Nr.1,138.00,1,kg,138.00,2026-12-19,https://nr1.md/,171450,135,30.1,1.0,0.0
+Cottage Cheese 5%,Dairy,Linella,28.90,300,g,96.33,2026-12-19,https://www.linella.md/,173417,121,17.2,5.0,1.8
+Cottage Cheese 5%,Dairy,Kaufland,26.90,300,g,89.67,2026-12-19,https://www.kaufland.md/,173417,121,17.2,5.0,1.8
+Cottage Cheese 5%,Dairy,Nr.1,29.50,300,g,98.33,2026-12-19,https://nr1.md/,173417,121,17.2,5.0,1.8
+Greek Yogurt 2%,Dairy,Kaufland,27.50,400,g,68.75,2026-12-19,https://www.kaufland.md/,170886,73,9.9,2.0,3.9
+Greek Yogurt 2%,Dairy,Linella,29.90,400,g,74.75,2026-12-19,https://www.linella.md/,170886,73,9.9,2.0,3.9
+Kefir 2.5%,Dairy,Linella,21.50,1,l,21.50,2026-12-19,https://www.linella.md/,171265,52,3.0,2.5,4.0
+Kefir 2.5%,Dairy,Kaufland,19.90,1,l,19.90,2026-12-19,https://www.kaufland.md/,171265,52,3.0,2.5,4.0
+Milk 2.5%,Dairy,Kaufland,19.50,1,l,19.50,2026-12-19,https://www.kaufland.md/,172217,52,3.2,2.5,4.8
+Milk 2.5%,Dairy,Linella,21.00,1,l,21.00,2026-12-19,https://www.linella.md/,172217,52,3.2,2.5,4.8
+Carrots,Vegetables,Kaufland,13.90,1,kg,13.90,2026-12-19,https://www.kaufland.md/,170393,41,0.9,0.2,9.6
+Carrots,Vegetables,Linella,15.50,1,kg,15.50,2026-12-19,https://www.linella.md/,170393,41,0.9,0.2,9.6
+White Cabbage,Vegetables,Kaufland,11.50,1,kg,11.50,2026-12-19,https://www.kaufland.md/,169975,25,1.3,0.1,5.8
+White Cabbage,Vegetables,Linella,12.90,1,kg,12.90,2026-12-19,https://www.linella.md/,169975,25,1.3,0.1,5.8
+Yellow Onions,Vegetables,Kaufland,12.00,1,kg,12.00,2026-12-19,https://www.kaufland.md/,170000,40,1.1,0.1,9.3
+Yellow Onions,Vegetables,Linella,13.50,1,kg,13.50,2026-12-19,https://www.linella.md/,170000,40,1.1,0.1,9.3
+Tomatoes,Vegetables,Kaufland,44.90,1,kg,44.90,2026-12-19,https://www.kaufland.md/,170457,18,0.9,0.2,3.9
+Tomatoes,Vegetables,Linella,47.90,1,kg,47.90,2026-12-19,https://www.linella.md/,170457,18,0.9,0.2,3.9
+Cucumbers,Vegetables,Kaufland,46.90,1,kg,46.90,2026-12-19,https://www.kaufland.md/,168409,15,0.7,0.1,3.6
+Cucumbers,Vegetables,Nr.1,49.90,1,kg,49.90,2026-12-19,https://nr1.md/,168409,15,0.7,0.1,3.6
+Broccoli,Vegetables,Kaufland,58.00,1,kg,58.00,2026-12-19,https://www.kaufland.md/,170379,34,2.8,0.4,6.6
+Broccoli,Vegetables,Linella,64.00,1,kg,64.00,2026-12-19,https://www.linella.md/,170379,34,2.8,0.4,6.6
+Fresh Spinach,Vegetables,Kaufland,32.00,200,g,160.00,2026-12-19,https://www.kaufland.md/,168462,23,2.9,0.4,3.6
+Fresh Spinach,Vegetables,Nr.1,35.00,200,g,175.00,2026-12-19,https://nr1.md/,168462,23,2.9,0.4,3.6
+Apples,Fruits,Kaufland,17.90,1,kg,17.90,2026-12-19,https://www.kaufland.md/,171688,52,0.3,0.2,13.8
+Apples,Fruits,Linella,19.50,1,kg,19.50,2026-12-19,https://www.linella.md/,171688,52,0.3,0.2,13.8
+Apples,Fruits,Nr.1,21.00,1,kg,21.00,2026-12-19,https://nr1.md/,171688,52,0.3,0.2,13.8
+Bananas,Fruits,Kaufland,34.90,1,kg,34.90,2026-12-19,https://www.kaufland.md/,173944,89,1.1,0.3,22.8
+Bananas,Fruits,Linella,36.50,1,kg,36.50,2026-12-19,https://www.linella.md/,173944,89,1.1,0.3,22.8
+Oranges,Fruits,Kaufland,36.90,1,kg,36.90,2026-12-19,https://www.kaufland.md/,169097,47,0.9,0.1,11.8
+Oranges,Fruits,Linella,39.50,1,kg,39.50,2026-12-19,https://www.linella.md/,169097,47,0.9,0.1,11.8
+Frozen Berries,Fruits,Kaufland,48.00,400,g,120.00,2026-12-19,https://www.kaufland.md/,171711,57,0.7,0.3,14.5
+Frozen Berries,Fruits,Metro,109.00,1,kg,109.00,2026-12-19,https://www.metro.md/,171711,57,0.7,0.3,14.5
+Walnuts,Fats & Seeds,Kaufland,175.00,1,kg,175.00,2026-12-19,https://www.kaufland.md/,170187,654,15.2,65.2,13.7
+Walnuts,Fats & Seeds,Linella,189.00,1,kg,189.00,2026-12-19,https://www.linella.md/,170187,654,15.2,65.2,13.7
+Sunflower Seeds,Fats & Seeds,Kaufland,49.00,1,kg,49.00,2026-12-19,https://www.kaufland.md/,170562,584,20.8,51.5,20.0
+Sunflower Seeds,Fats & Seeds,Linella,54.00,1,kg,54.00,2026-12-19,https://www.linella.md/,170562,584,20.8,51.5,20.0
+Olive Oil,Fats & Seeds,Metro,145.00,500,ml,290.00,2026-12-19,https://www.metro.md/,171413,884,0.0,100.0,0.0
+Olive Oil,Fats & Seeds,Kaufland,159.00,500,ml,318.00,2026-12-19,https://www.kaufland.md/,171413,884,0.0,100.0,0.0
+Sunflower Oil,Fats & Seeds,Kaufland,36.50,1,l,36.50,2026-12-19,https://www.kaufland.md/,171025,884,0.0,100.0,0.0
+Sunflower Oil,Fats & Seeds,Linella,38.90,1,l,38.90,2026-12-19,https://www.linella.md/,171025,884,0.0,100.0,0.0
+Peanut Butter,Fats & Seeds,Kaufland,59.00,350,g,168.57,2026-12-19,https://www.kaufland.md/,172470,588,25.1,50.4,20.0
+Peanut Butter,Fats & Seeds,Nr.1,64.00,350,g,182.86,2026-12-19,https://nr1.md/,172470,588,25.1,50.4,20.0

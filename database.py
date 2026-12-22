@@ -1,4 +1,3 @@
-
 import sqlite3
 from pathlib import Path
 
@@ -89,8 +88,6 @@ def initialize_database():
             CREATE INDEX IF NOT EXISTS idx_supermarket
             ON price_records(supermarket)
         """)
-
-    print("NutriTrack database initialized successfully!")
 
 
 # ==========================================
@@ -217,17 +214,38 @@ def search_products(query):
     with get_connection() as connection:
 
         results = connection.execute("""
-            SELECT *
-            FROM products
-            WHERE product_name LIKE ?
-            ORDER BY product_name
-        """, (f"%{query}%",)).fetchall()
+            SELECT
+                p.*,
+                (
+                    SELECT MIN(pr.price_per_kg_or_liter)
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                      AND pr.price_per_kg_or_liter IS NOT NULL
+                ) AS best_price_per_kg_or_liter,
+                (
+                    SELECT pr.supermarket
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                    ORDER BY CASE WHEN pr.price_per_kg_or_liter IS NULL THEN 1 ELSE 0 END,
+                             pr.price_per_kg_or_liter ASC
+                    LIMIT 1
+                ) AS best_supermarket,
+                (
+                    SELECT COUNT(*)
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                ) AS offer_count
+            FROM products p
+            WHERE LOWER(p.product_name) LIKE LOWER(?)
+               OR LOWER(p.category) LIKE LOWER(?)
+            ORDER BY p.product_name
+        """, (f"%{query}%", f"%{query}%")).fetchall()
 
         return [dict(row) for row in results]
 
 
 # ==========================================
-# GET PRODUCT PRICES
+# GET PRODUCT PRICES (NULLS LAST SAFE)
 # ==========================================
 
 def get_product_prices(product_id):
@@ -236,7 +254,9 @@ def get_product_prices(product_id):
 
         results = connection.execute("""
             SELECT
+                products.id AS product_id,
                 products.product_name,
+                products.category,
                 price_records.supermarket,
                 price_records.price_mdl,
                 price_records.package_quantity,
@@ -248,14 +268,18 @@ def get_product_prices(product_id):
             JOIN products
                 ON products.id = price_records.product_id
             WHERE products.id = ?
-            ORDER BY price_records.price_per_kg_or_liter ASC
+            ORDER BY CASE
+                        WHEN price_records.price_per_kg_or_liter IS NULL THEN 1
+                        ELSE 0
+                     END ASC,
+                     price_records.price_per_kg_or_liter ASC
         """, (product_id,)).fetchall()
 
         return [dict(row) for row in results]
 
 
 # ==========================================
-# GET ALL PRODUCTS
+# GET ALL PRODUCTS WITH BEST PRICE SUMMARY
 # ==========================================
 
 def get_all_products():
@@ -263,9 +287,35 @@ def get_all_products():
     with get_connection() as connection:
 
         results = connection.execute("""
-            SELECT *
-            FROM products
-            ORDER BY category, product_name
+            SELECT
+                p.*,
+                (
+                    SELECT MIN(pr.price_per_kg_or_liter)
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                      AND pr.price_per_kg_or_liter IS NOT NULL
+                ) AS best_price_per_kg_or_liter,
+                (
+                    SELECT MAX(pr.price_per_kg_or_liter)
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                      AND pr.price_per_kg_or_liter IS NOT NULL
+                ) AS max_price_per_kg_or_liter,
+                (
+                    SELECT pr.supermarket
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                    ORDER BY CASE WHEN pr.price_per_kg_or_liter IS NULL THEN 1 ELSE 0 END,
+                             pr.price_per_kg_or_liter ASC
+                    LIMIT 1
+                ) AS best_supermarket,
+                (
+                    SELECT COUNT(*)
+                    FROM price_records pr
+                    WHERE pr.product_id = p.id
+                ) AS offer_count
+            FROM products p
+            ORDER BY p.category, p.product_name
         """).fetchall()
 
         return [dict(row) for row in results]
