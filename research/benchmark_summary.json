@@ -1,69 +1,217 @@
 {
+  "hardware": {
+    "os": "Windows-10-10.0.19045-SP0",
+    "machine": "AMD64",
+    "cpu_cores": 4,
+    "python_version": "3.12.10"
+  },
   "n_profiles": 120,
   "n_products": 34,
   "n_items_with_prices_and_macros": 34,
+  "supermarkets": [
+    "Kaufland",
+    "Linella",
+    "Metro",
+    "Nr.1"
+  ],
+  "chisinau_transit_mdl_per_extra_store": 6.0,
   "cheapest_greedy": {
-    "macro_deviation_mean_pct": 42.14,
-    "macro_deviation_sd_pct": 6.87,
-    "macro_deviation_median_pct": 42.05,
-    "macro_deviation_min_pct": 28.4,
-    "macro_deviation_max_pct": 54.82,
-    "cost_mean_mdl": 39.33,
+    "macro_deviation_mean_pct": 43.2,
+    "macro_deviation_sd_pct": 6.21,
+    "macro_deviation_ci95_pct": [
+      42.08,
+      44.32
+    ],
+    "macro_deviation_median_pct": 43.09,
+    "macro_deviation_min_pct": 28.23,
+    "macro_deviation_max_pct": 53.7,
+    "cost_mean_mdl": 40.06,
+    "extra_transit_mean_mdl": 0.0,
+    "multi_store_pct": 0.0,
     "budget_compliance_pct": 100.0,
-    "runtime_mean_ms": 0.039,
-    "runtime_max_ms": 0.059
+    "runtime_mean_ms": 0.044,
+    "runtime_max_ms": 0.145
   },
   "nutrient_greedy": {
-    "macro_deviation_mean_pct": 9.69,
-    "macro_deviation_sd_pct": 5.28,
-    "macro_deviation_median_pct": 8.18,
-    "macro_deviation_min_pct": 2.88,
-    "macro_deviation_max_pct": 23.81,
-    "cost_mean_mdl": 48.33,
+    "macro_deviation_mean_pct": 6.38,
+    "macro_deviation_sd_pct": 2.44,
+    "macro_deviation_ci95_pct": [
+      5.94,
+      6.82
+    ],
+    "macro_deviation_median_pct": 6.54,
+    "macro_deviation_min_pct": 1.55,
+    "macro_deviation_max_pct": 13.88,
+    "cost_mean_mdl": 46.63,
+    "extra_transit_mean_mdl": 6.0,
+    "multi_store_pct": 100.0,
     "budget_compliance_pct": 100.0,
-    "runtime_mean_ms": 1.216,
-    "runtime_max_ms": 2.156
+    "runtime_mean_ms": 1.835,
+    "runtime_max_ms": 3.714
   },
-  "integer_dp": {
-    "macro_deviation_mean_pct": 1.25,
-    "macro_deviation_sd_pct": 1.04,
-    "macro_deviation_median_pct": 0.87,
-    "macro_deviation_min_pct": 0.39,
-    "macro_deviation_max_pct": 5.91,
-    "cost_mean_mdl": 55.19,
+  "single_store_beam_dp": {
+    "macro_deviation_mean_pct": 0.77,
+    "macro_deviation_sd_pct": 0.32,
+    "macro_deviation_ci95_pct": [
+      0.72,
+      0.83
+    ],
+    "macro_deviation_median_pct": 0.72,
+    "macro_deviation_min_pct": 0.11,
+    "macro_deviation_max_pct": 1.61,
+    "cost_mean_mdl": 55.96,
+    "extra_transit_mean_mdl": 0.0,
+    "multi_store_pct": 0.0,
     "budget_compliance_pct": 100.0,
-    "runtime_mean_ms": 127.123,
-    "runtime_max_ms": 495.465
+    "runtime_mean_ms": 278.96,
+    "runtime_max_ms": 982.831
   },
-  "dp_vs_cheapest_reduction_pct": 97.03,
-  "dp_vs_nutrient_reduction_pct": 87.1,
+  "beam_dp": {
+    "macro_deviation_mean_pct": 0.77,
+    "macro_deviation_sd_pct": 0.41,
+    "macro_deviation_ci95_pct": [
+      0.7,
+      0.85
+    ],
+    "macro_deviation_median_pct": 0.71,
+    "macro_deviation_min_pct": 0.11,
+    "macro_deviation_max_pct": 2.42,
+    "cost_mean_mdl": 56.71,
+    "extra_transit_mean_mdl": 5.4,
+    "multi_store_pct": 90.0,
+    "budget_compliance_pct": 100.0,
+    "runtime_mean_ms": 147.044,
+    "runtime_max_ms": 314.137
+  },
+  "dp_vs_cheapest_reduction_pct": 98.22,
+  "single_store_vs_cheapest_reduction_pct": 98.22,
+  "dp_vs_nutrient_reduction_pct": 87.93,
   "paired_tests": {
     "dp_vs_cheapest": {
-      "mean_diff_pct": 40.887,
-      "t_stat": 65.015,
-      "cohens_d": 5.935
+      "mean_diff_pct": 42.427,
+      "ci95_low_pct": 41.339,
+      "ci95_high_pct": 43.515,
+      "t_stat": 77.209,
+      "p_value": 1.6556052085220708e-103,
+      "p_value_display": "< 1e-12",
+      "cohens_d": 7.048
     },
     "dp_vs_nutrient": {
-      "mean_diff_pct": 8.438,
-      "t_stat": 16.991,
-      "cohens_d": 1.551
+      "mean_diff_pct": 5.606,
+      "ci95_low_pct": 5.19,
+      "ci95_high_pct": 6.022,
+      "t_stat": 26.675,
+      "p_value": 4.892457982114959e-52,
+      "p_value_display": "< 1e-12",
+      "cohens_d": 2.435
+    },
+    "single_store_vs_cheapest": {
+      "mean_diff_pct": 42.426,
+      "ci95_low_pct": 41.331,
+      "ci95_high_pct": 43.521,
+      "t_stat": 76.718,
+      "p_value": 3.4901051180478163e-103,
+      "p_value_display": "< 1e-12",
+      "cohens_d": 7.003
+    },
+    "multi_vs_single_store": {
+      "mean_diff_pct": 0.001,
+      "ci95_low_pct": -0.046,
+      "ci95_high_pct": 0.048,
+      "t_stat": 0.045,
+      "p_value": 0.9639169145687568,
+      "p_value_display": "9.639e-01",
+      "cohens_d": 0.004
     }
   },
   "by_budget_tier": {
     "Low (45-75 MDL)": {
-      "cheapest_greedy_mean_pct": 39.89,
-      "nutrient_greedy_mean_pct": 8.3,
-      "integer_dp_mean_pct": 1.95
+      "cheapest_greedy_mean_pct": 41.81,
+      "nutrient_greedy_mean_pct": 8.23,
+      "single_store_beam_dp_mean_pct": 0.84,
+      "beam_dp_mean_pct": 0.86
     },
     "Medium (76-115 MDL)": {
-      "cheapest_greedy_mean_pct": 42.48,
-      "nutrient_greedy_mean_pct": 8.24,
-      "integer_dp_mean_pct": 1.05
+      "cheapest_greedy_mean_pct": 43.74,
+      "nutrient_greedy_mean_pct": 6.15,
+      "single_store_beam_dp_mean_pct": 0.69,
+      "beam_dp_mean_pct": 0.65
     },
     "High (116-160 MDL)": {
-      "cheapest_greedy_mean_pct": 44.04,
-      "nutrient_greedy_mean_pct": 12.51,
-      "integer_dp_mean_pct": 0.75
+      "cheapest_greedy_mean_pct": 44.05,
+      "nutrient_greedy_mean_pct": 4.76,
+      "single_store_beam_dp_mean_pct": 0.79,
+      "beam_dp_mean_pct": 0.8
+    }
+  },
+  "beam_ablation": {
+    "2": {
+      "beam_width": 2,
+      "macro_deviation_mean_pct": 1.41,
+      "macro_deviation_sd_pct": 0.64,
+      "runtime_mean_ms": 34.812,
+      "runtime_max_ms": 71.445,
+      "by_budget_tier_ms": {
+        "Low (45-75 MDL)": 21.88,
+        "Medium (76-115 MDL)": 33.32,
+        "High (116-160 MDL)": 49.23
+      },
+      "by_budget_tier_dev_pct": {
+        "Low (45-75 MDL)": 1.54,
+        "Medium (76-115 MDL)": 1.28,
+        "High (116-160 MDL)": 1.41
+      }
+    },
+    "4": {
+      "beam_width": 4,
+      "macro_deviation_mean_pct": 1.01,
+      "macro_deviation_sd_pct": 0.45,
+      "runtime_mean_ms": 79.429,
+      "runtime_max_ms": 255.698,
+      "by_budget_tier_ms": {
+        "Low (45-75 MDL)": 46.19,
+        "Medium (76-115 MDL)": 77.67,
+        "High (116-160 MDL)": 114.43
+      },
+      "by_budget_tier_dev_pct": {
+        "Low (45-75 MDL)": 1.01,
+        "Medium (76-115 MDL)": 0.95,
+        "High (116-160 MDL)": 1.06
+      }
+    },
+    "8": {
+      "beam_width": 8,
+      "macro_deviation_mean_pct": 0.77,
+      "macro_deviation_sd_pct": 0.41,
+      "runtime_mean_ms": 188.358,
+      "runtime_max_ms": 463.351,
+      "by_budget_tier_ms": {
+        "Low (45-75 MDL)": 118.62,
+        "Medium (76-115 MDL)": 185.75,
+        "High (116-160 MDL)": 260.7
+      },
+      "by_budget_tier_dev_pct": {
+        "Low (45-75 MDL)": 0.86,
+        "Medium (76-115 MDL)": 0.65,
+        "High (116-160 MDL)": 0.8
+      }
+    },
+    "16": {
+      "beam_width": 16,
+      "macro_deviation_mean_pct": 0.63,
+      "macro_deviation_sd_pct": 0.28,
+      "runtime_mean_ms": 330.916,
+      "runtime_max_ms": 648.174,
+      "by_budget_tier_ms": {
+        "Low (45-75 MDL)": 200.78,
+        "Medium (76-115 MDL)": 324.13,
+        "High (116-160 MDL)": 467.84
+      },
+      "by_budget_tier_dev_pct": {
+        "Low (45-75 MDL)": 0.72,
+        "Medium (76-115 MDL)": 0.54,
+        "High (116-160 MDL)": 0.64
+      }
     }
   }
 }

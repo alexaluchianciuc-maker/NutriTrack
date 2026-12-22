@@ -1,12 +1,17 @@
 """
 NutriTrack — Budget & Nutrient Optimization Engine
-Implements three comparative algorithms on Moldovan grocery data:
-  1. Cheapest-First Greedy Baseline
+Implements three comparative meal-basket optimization methods on Moldovan grocery data:
+  1. Cheapest-First Greedy (Baseline)
   2. Nutrient-Aware Greedy Heuristic
-  3. Constrained Integer Dynamic Programming (Multi-Choice Budget Knapsack)
+  3. Beam-Search Dynamic Programming (Multi-Choice Budget Knapsack with Top-K Pareto Pruning)
+
+Also supports Single-Store vs. Multi-Store comparison with Chisinau transit cost (6 MDL/trip)
+and realistic culinary serving increments (15g oils, 25g nuts/seeds/butter, 50g cheese, 75g grains, 100g staples).
 """
 
 import time
+
+CHISINAU_TRANSIT_MDL_PER_TRIP = 6.0
 
 
 def normalized_macro_deviation(achieved, targets):
@@ -23,40 +28,60 @@ def normalized_macro_deviation(achieved, targets):
     return (sum(errs) / len(keys)) * 100.0
 
 
+def _serving_spec(product):
+    """
+    Return realistic (serving_grams, max_servings) by food category and caloric density
+    so calorie-dense oils, butter, and seeds use 15g-25g portions instead of 100g blocks.
+    """
+    name = (product.get("product_name") or "").lower()
+    cat = (product.get("category") or "").lower()
+
+    if "oil" in name:
+        return 15, 2  # 15g (1 tbsp) x max 2 = 30g/day
+    if "butter" in name or "walnut" in name or "seed" in name or "nut" in name or "honey" in name:
+        return 25, 2  # 25g x max 2 = 50g/day
+    if "fats" in cat or "oils" in cat:
+        return 20, 2  # fallback 20g x max 2 = 40g/day
+    if "cheese" in name or "feta" in name or "sour cream" in name:
+        return 50, 2  # 50g x max 2 = 100g/day
+    if "grain" in cat:
+        return 75, 3  # 75g dry portion x max 3 = 225g/day
+    if "bread" in name:
+        return 60, 3  # 2 slices (~60g) x max 3 = 180g/day
+    if "protein" in cat or "meat" in cat or "fish" in cat:
+        return 100, 2  # 100g x max 2 = 200g/day
+    return 100, 2
+
+
 def prepare_items(products):
     """
-    Convert SQLite product records into standardized 100g serving items
-    with realistic daily serving bounds.
+    Convert SQLite product records into realistic portion items
+    with culinary serving sizes, costs per serving, and macro vectors.
     """
     items = []
     for p in products:
         price_kg = p.get("best_price_per_kg_or_liter")
-        cal = p.get("calories")
-        if price_kg is None or cal is None or float(price_kg) <= 0:
+        cal_100 = p.get("calories")
+        if price_kg is None or cal_100 is None or float(price_kg) <= 0:
             continue
 
-        # 1 serving = 100 g (or 100 ml for liquids)
-        cost_per_100g = float(price_kg) / 10.0
-        cat = (p.get("category") or "").lower()
-
-        if "fat" in cat or "oil" in p.get("product_name", "").lower():
-            max_servings = 1  # max 100g oil/nuts/seeds per day
-        elif "grain" in cat:
-            max_servings = 3
-        else:
-            max_servings = 2
+        serving_grams, max_servings = _serving_spec(p)
+        scale = serving_grams / 100.0
+        cost_per_serving = round((float(price_kg) / 10.0) * scale, 2)
 
         items.append({
             "id": p.get("id"),
             "product_name": p["product_name"],
             "category": p.get("category", "General"),
             "supermarket": p.get("best_supermarket") or "Local Market",
-            "cost_per_100g": round(cost_per_100g, 2),
+            "serving_grams": serving_grams,
+            "cost_per_serving": cost_per_serving,
+            "cost_per_100g": round(float(price_kg) / 10.0, 2),
             "price_per_kg_or_liter": round(float(price_kg), 2),
-            "calories": float(cal),
-            "protein_g": float(p.get("protein_g") or 0.0),
-            "fat_g": float(p.get("fat_g") or 0.0),
-            "carbs_g": float(p.get("carbs_g") or 0.0),
+            "calories": float(cal_100) * scale,
+            "protein_g": float(p.get("protein_g") or 0.0) * scale,
+            "fat_g": float(p.get("fat_g") or 0.0) * scale,
+            "carbs_g": float(p.get("carbs_g") or 0.0) * scale,
             "max_servings": max_servings,
         })
     return items
@@ -66,22 +91,25 @@ def _build_plan_result(method_id, method_name, counts, items, budget_mdl, target
     selected = []
     totals = {"calories": 0.0, "protein_g": 0.0, "fat_g": 0.0, "carbs_g": 0.0}
     total_cost = 0.0
+    stores_set = set()
 
     for item, qty in zip(items, counts):
         if qty <= 0:
             continue
-        cost = round(item["cost_per_100g"] * qty, 2)
+        cost = round(item["cost_per_serving"] * qty, 2)
         total_cost += cost
         totals["calories"] += item["calories"] * qty
         totals["protein_g"] += item["protein_g"] * qty
         totals["fat_g"] += item["fat_g"] * qty
         totals["carbs_g"] += item["carbs_g"] * qty
+        stores_set.add(item["supermarket"])
         selected.append({
             "product_name": item["product_name"],
             "category": item["category"],
             "supermarket": item["supermarket"],
-            "servings_100g": qty,
-            "grams": qty * 100,
+            "servings": qty,
+            "serving_grams": item["serving_grams"],
+            "grams": qty * item["serving_grams"],
             "cost_mdl": cost,
             "calories": round(item["calories"] * qty, 1),
             "protein_g": round(item["protein_g"] * qty, 1),
@@ -90,6 +118,9 @@ def _build_plan_result(method_id, method_name, counts, items, budget_mdl, target
         })
 
     nmd = normalized_macro_deviation(totals, targets)
+    stores_used = sorted(stores_set)
+    extra_store_hops = max(0, len(stores_used) - 1)
+    extra_transit_mdl = round(extra_store_hops * CHISINAU_TRANSIT_MDL_PER_TRIP, 2)
     return {
         "method_id": method_id,
         "method_name": method_name,
@@ -97,6 +128,10 @@ def _build_plan_result(method_id, method_name, counts, items, budget_mdl, target
         "total_cost_mdl": round(total_cost, 2),
         "budget_mdl": round(float(budget_mdl), 2),
         "budget_compliant": total_cost <= float(budget_mdl) + 1e-6,
+        "stores_used": stores_used,
+        "store_count": len(stores_used),
+        "extra_transit_mdl": extra_transit_mdl,
+        "total_with_transit_mdl": round(total_cost + extra_transit_mdl, 2),
         "totals": {k: round(v, 1) for k, v in totals.items()},
         "targets": {k: round(float(v), 1) for k, v in targets.items()},
         "macro_deviation_pct": round(nmd, 2),
@@ -107,7 +142,7 @@ def _build_plan_result(method_id, method_name, counts, items, budget_mdl, target
 
 def cheapest_greedy(items, budget_mdl, targets):
     """
-    Baseline 1: Selects lowest MDL/100g items greedily until calories or budget are reached.
+    Baseline 1: Selects lowest MDL/serving items greedily until calories or budget are reached.
     """
     t0 = time.perf_counter()
     ranked = sorted(range(len(items)), key=lambda idx: items[idx]["cost_per_100g"])
@@ -118,12 +153,12 @@ def cheapest_greedy(items, budget_mdl, targets):
     for idx in ranked:
         it = items[idx]
         while counts[idx] < it["max_servings"]:
-            if spent + it["cost_per_100g"] > budget_mdl:
+            if spent + it["cost_per_serving"] > budget_mdl + 1e-6:
                 break
             if kcal >= targets["calories"] * 0.98:
                 break
             counts[idx] += 1
-            spent += it["cost_per_100g"]
+            spent += it["cost_per_serving"]
             kcal += it["calories"]
 
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
@@ -152,7 +187,7 @@ def nutrient_greedy(items, budget_mdl, targets):
         for idx, it in enumerate(items):
             if counts[idx] >= it["max_servings"]:
                 continue
-            if spent + it["cost_per_100g"] > budget_mdl:
+            if spent + it["cost_per_serving"] > budget_mdl + 1e-6:
                 continue
 
             cand = {
@@ -163,7 +198,7 @@ def nutrient_greedy(items, budget_mdl, targets):
             }
             new_err = normalized_macro_deviation(cand, targets)
             gain = cur_err - new_err
-            score = gain / max(0.25, it["cost_per_100g"])
+            score = gain / max(0.25, it["cost_per_serving"])
             if score > best_score:
                 best_score = score
                 best_idx = idx
@@ -173,7 +208,7 @@ def nutrient_greedy(items, budget_mdl, targets):
 
         it = items[best_idx]
         counts[best_idx] += 1
-        spent += it["cost_per_100g"]
+        spent += it["cost_per_serving"]
         totals["calories"] += it["calories"]
         totals["protein_g"] += it["protein_g"]
         totals["fat_g"] += it["fat_g"]
@@ -183,16 +218,24 @@ def nutrient_greedy(items, budget_mdl, targets):
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
     return _build_plan_result(
         "nutrient_greedy",
-        "Nutrient-Aware Greedy",
+        "Nutrient-Aware Greedy (Heuristic)",
         counts, items, budget_mdl, targets, elapsed_ms
     )
 
 
-def integer_dp(items, budget_mdl, targets):
+def beam_search_dp(
+    items,
+    budget_mdl,
+    targets,
+    beam_width=8,
+    method_id="beam_dp",
+    method_name=None,
+):
     """
-    Proposed Method 3: Constrained Integer Dynamic Programming (Multi-Choice Knapsack).
-    Discretizes budget into 1.0 MDL integer bins and solves sequentially over foods,
-    preserving top-K Pareto macro-balance states per budget level.
+    Proposed Method: Beam-Search Dynamic Programming (Multi-Choice Bounded Knapsack).
+    Discretizes budget into 1.0 MDL bins and solves sequentially over foods,
+    pruning each budget bin to the top-K (beam_width) states by macro balance loss.
+    Complexity: O(M * B * K * q_max), where M = items, B = int(budget), K = beam_width.
     """
     t0 = time.perf_counter()
     max_b = max(1, int(round(budget_mdl)))
@@ -205,32 +248,25 @@ def integer_dp(items, budget_mdl, targets):
         return (abs(c - t_cal) / t_cal + abs(p - t_pro) / t_pro +
                 abs(f - t_fat) / t_fat + abs(cb - t_crb) / t_crb) * 25.0
 
-    # Each state: (loss, exact_cost, cal, pro, fat, crb, counts_tuple)
-    beam_width = 8
     dp = {0: [(loss_fn(0, 0, 0, 0), 0.0, 0.0, 0.0, 0.0, 0.0, (0,) * len(items))]}
 
-    # Sort items so nutrient-dense staples enter DP systematically
     order = sorted(
         range(len(items)),
-        key=lambda i: (items[i]["protein_g"] + items[i]["calories"] * 0.05) / max(0.5, items[i]["cost_per_100g"]),
+        key=lambda i: (items[i]["protein_g"] + items[i]["calories"] * 0.05) / max(0.25, items[i]["cost_per_serving"]),
         reverse=True,
     )
 
     for idx in order:
         it = items[idx]
-        c100 = it["cost_per_100g"]
+        cs = it["cost_per_serving"]
         cal, pro, fat, crb = it["calories"], it["protein_g"], it["fat_g"], it["carbs_g"]
-        next_dp = {}
+        next_dp = {b: list(states) for b, states in dp.items()}
 
-        # Copy existing states as 0-serving transitions
-        for b, states in dp.items():
-            next_dp[b] = list(states)
-
-        for b, states in dp.items():
+        for _, states in dp.items():
             for state in states:
                 _, exact_cost, sc, sp, sf, scb, counts = state
                 for q in range(1, it["max_servings"] + 1):
-                    new_exact = exact_cost + c100 * q
+                    new_exact = exact_cost + cs * q
                     if new_exact > budget_mdl + 1e-6:
                         break
                     nb = min(max_b, int(round(new_exact)))
@@ -241,11 +277,10 @@ def integer_dp(items, budget_mdl, targets):
                     nl = loss_fn(nc, np_, nf, ncb)
                     new_counts = list(counts)
                     new_counts[idx] = q
+                    next_dp.setdefault(nb, []).append(
+                        (nl, new_exact, nc, np_, nf, ncb, tuple(new_counts))
+                    )
 
-                    bucket = next_dp.setdefault(nb, [])
-                    bucket.append((nl, new_exact, nc, np_, nf, ncb, tuple(new_counts)))
-
-        # Keep top beam_width best states per budget bin
         for b in next_dp:
             if len(next_dp[b]) > beam_width:
                 next_dp[b].sort(key=lambda x: x[0])
@@ -253,7 +288,6 @@ def integer_dp(items, budget_mdl, targets):
 
         dp = next_dp
 
-    # Pick overall best state across all feasible budget bins <= budget_mdl
     best_state = min(
         (st for states in dp.values() for st in states),
         key=lambda x: x[0]
@@ -261,25 +295,84 @@ def integer_dp(items, budget_mdl, targets):
 
     counts = list(best_state[6])
     elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    label = method_name or f"Beam-Search DP (Multi-Store, K={beam_width})"
     return _build_plan_result(
-        "integer_dp",
-        "Integer Dynamic Programming (NutriTrack Optimizer)",
+        method_id,
+        label,
         counts, items, budget_mdl, targets, elapsed_ms
     )
 
 
-def compare_all_methods(products, budget_mdl, targets):
+# Backward-compatible symbol name
+integer_dp = beam_search_dp
+
+
+def optimize_single_store_best(store_catalogs, budget_mdl, targets, beam_width=8):
+    """
+    Evaluate Beam-Search DP strictly inside each individual supermarket chain
+    (0 extra cross-store hops) and return the best single-store plan.
+    """
+    t0 = time.perf_counter()
+    best_plan = None
+    per_store_summary = []
+
+    for store_name, store_products in store_catalogs.items():
+        store_items = prepare_items(store_products)
+        if not store_items:
+            continue
+        plan = beam_search_dp(
+            store_items,
+            budget_mdl,
+            targets,
+            beam_width=beam_width,
+            method_id="single_store_beam_dp",
+            method_name=f"Single-Store Beam-DP ({store_name})",
+        )
+        per_store_summary.append({
+            "supermarket": store_name,
+            "macro_deviation_pct": plan["macro_deviation_pct"],
+            "total_cost_mdl": plan["total_cost_mdl"],
+            "item_count": len(store_items),
+        })
+        if best_plan is None or plan["macro_deviation_pct"] < best_plan["macro_deviation_pct"]:
+            best_plan = plan
+
+    if best_plan is None:
+        return None, []
+
+    best_plan["runtime_ms"] = round((time.perf_counter() - t0) * 1000.0, 4)
+    best_plan["single_store_alternatives"] = sorted(
+        per_store_summary, key=lambda x: x["macro_deviation_pct"]
+    )
+    return best_plan, per_store_summary
+
+
+def compare_all_methods(products, budget_mdl, targets, store_catalogs=None, store_mode="compare", beam_width=8):
     items = prepare_items(products)
     r1 = cheapest_greedy(items, budget_mdl, targets)
     r2 = nutrient_greedy(items, budget_mdl, targets)
-    r3 = integer_dp(items, budget_mdl, targets)
+    r_multi = beam_search_dp(items, budget_mdl, targets, beam_width=beam_width)
+
+    methods = [r1, r2]
+    r_single = None
+    if store_catalogs:
+        r_single, _ = optimize_single_store_best(store_catalogs, budget_mdl, targets, beam_width=beam_width)
+        if r_single:
+            methods.append(r_single)
+
+    if store_mode == "single" and r_single:
+        recommended = r_single
+    else:
+        methods.append(r_multi)
+        recommended = r_multi
 
     base_dev = max(1e-6, r1["macro_deviation_pct"])
-    improvement_pct = round((base_dev - r3["macro_deviation_pct"]) / base_dev * 100.0, 2)
+    improvement_pct = round((base_dev - recommended["macro_deviation_pct"]) / base_dev * 100.0, 2)
 
     return {
-        "methods": [r1, r2, r3],
-        "recommended": r3,
+        "methods": methods,
+        "recommended": recommended,
+        "store_mode": store_mode,
         "deviation_reduction_vs_cheapest_pct": improvement_pct,
         "item_pool_size": len(items),
     }

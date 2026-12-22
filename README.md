@@ -1,9 +1,9 @@
 # NutriTrack
 
-**Author:** Alexandra Luchianciuc (Grade 12, Theoretical Lyceum "Orizont", Chișinău)  
+**Author:** Alexandra Luchianciuc (Grade 12 — Theoretical Lyceum "Orizont", Chișinău)  
 **Advisor:** Azamat Jauysh (`azamatjauysh@orizont.md`)
 
-NutriTrack is a local-first nutrition journal and Moldovan grocery budget optimizer. It records food, water, and weight privately in the browser, combines live USDA FoodData Central food lookups with 34 local staple foods across 4 Chișinău supermarket chains (77 price observations in SQLite), and compares three constrained daily meal-basket optimization algorithms.
+NutriTrack is a local-first nutrition journal and Moldovan grocery budget optimizer. It keeps daily food, water, and weight entries private in browser `localStorage`, searches both a local 34-staple Moldovan SQLite catalog (Kaufland, Linella, Supermarket Nr.1, Metro Cash & Carry) and USDA FoodData Central, and optimizes daily meal baskets using **Beam-Search Dynamic Programming (`K = 8`)** in both Single-Store and Multi-Store modes.
 
 ## Run Locally
 
@@ -17,23 +17,21 @@ NutriTrack is a local-first nutrition journal and Moldovan grocery budget optimi
    pip install -r requirements.txt
    ```
 4. Copy `.env.example` to `.env` and add your own USDA FoodData Central API key (`USDA_API_KEY=...`). Never commit `.env` or runtime `.db` files.
-5. Start the application:
+5. Start the app:
    ```bash
    python app.py
    ```
-   Then open `http://127.0.0.1:5000` in your browser.
-
-> Without a `USDA_API_KEY`, the dashboard, personal diary, local 34-product Moldovan food search, supermarket price table, and budget meal optimizer all continue to function normally.
+   Open `http://127.0.0.1:5000`. *(Even without `USDA_API_KEY`, the local 34-food catalog, store price index, diary, charts, and optimizer work offline.)*
 
 ## Research Question, Hypothesis & Measured Findings
 
-- **Question:** Can a constrained Integer Dynamic Programming meal-basket optimizer significantly reduce daily macronutrient deviation compared to a greedy lowest-cost baseline while respecting a strict student budget in Moldovan Lei (MDL)?
-- **Hypothesis:** Across $N = 120$ seeded profiles spanning Low (`45–75 MDL`), Medium (`76–115 MDL`), and High (`116–160 MDL`) daily budgets, Integer Dynamic Programming will reduce mean normalized macro deviation by at least $20\%$ versus Cheapest-First Greedy with $100\%$ budget compliance.
-- **Measured Results (`python research/benchmark.py`):**
-  - **Cheapest-First Greedy:** `42.14% ± 6.87%` mean macro deviation (`39.33 MDL` avg cost, `0.037 ms`)
-  - **Nutrient-Aware Greedy:** `9.69% ± 5.28%` mean macro deviation (`48.33 MDL` avg cost, `1.096 ms`)
-  - **Constrained Integer DP (Proposed):** **`1.25% ± 1.04%`** mean macro deviation (`55.19 MDL` avg cost, `100.0%` budget compliance, `116.46 ms` mean runtime)
-  - **Relative Error Reduction:** **`97.03%`** vs. Cheapest-First Greedy (`t = 65.015`, Cohen's `d = 5.935`) and **`87.10%`** vs. Nutrient-Aware Greedy (`t = 16.991`, Cohen's `d = 1.551`).
+- **Question:** Can a constrained **Beam-Search Dynamic Programming (`K = 8`)** heuristic with realistic culinary serving sizes (`15 g` oils, `25 g` nuts/seeds, `50 g` cheese, `75 g` dry grains) reduce daily macronutrient deviation compared to greedy baselines within a student's daily MDL budget—and does a Single-Store plan preserve accuracy without urban transit fees?
+- **Measured Results (`python research/benchmark.py`, `N = 120` seeded profiles on Windows 10 AMD64, 4 CPU cores, Python 3.12.10):**
+  - **Cheapest-First Greedy:** `43.20% ± 6.21%` mean macro deviation (`95% CI [42.08, 44.32]`), `40.06 MDL` cost, `0.044 ms`
+  - **Nutrient-Aware Greedy:** `6.38% ± 2.44%` mean macro deviation (`95% CI [5.94, 6.82]`), `46.63 MDL + 6.00 MDL` transit, `1.835 ms`
+  - **Single-Store Beam-DP (`K=8`):** **`0.77% ± 0.32%`** (`95% CI [0.72, 0.83]`), **`55.96 MDL` (`0.00 MDL` transit)**, `100.0%` budget compliance, `278.960 ms` (`98.22%` reduction, $t = 76.718$, $p < 10^{-12}$, $d = 7.003$)
+  - **Multi-Store Beam-DP (`K=8`):** **`0.77% ± 0.41%`** (`95% CI [0.70, 0.85]`), `56.71 MDL + 5.40 MDL` transit (`90.0%` multi-store), `100.0%` budget compliance, `147.044 ms` (`98.22%` reduction, $t = 77.209$, $p < 10^{-12}$, $d = 7.048$)
+  - **Beam Ablation (`K ∈ {2, 4, 8, 16}`):** `1.41%` (`34.81 ms`) → `1.01%` (`79.43 ms`) → **`0.77%`** (`188.36 ms`) → `0.63%` (`330.92 ms`).
 
 ## Architecture
 
@@ -44,24 +42,25 @@ flowchart LR
   Flask -->|"/api/search-food"| USDA["USDA FoodData Central API"]
   Flask <-->|"Local Products & Unit Prices"| SQLite[("SQLite Database")]
   CSV["product_prices.csv (34 foods, 77 offers)"] --> SQLite
-  Flask <-->|"3-Method Basket Solver"| Opt["optimizer.py"]
-  Bench["research/benchmark.py"] --> Results["research/benchmark_summary.json & SVG"]
+  Flask <-->|"Single & Multi-Store Solver"| Opt["optimizer.py (Beam-DP K=8)"]
+  Bench["research/benchmark.py"] --> Results["research/benchmark_summary.json & Dual SVGs"]
 ```
 
-## Research & Verification Package
+## Research, PDFs & Verification Package
 
-- [Two-Page Scientific Abstract (Anexa 2)](research/ABSTRACT.md)
-- [1-Page Visual Annex & Benchmark Chart](research/VISUAL_ANNEX.md)
-- [Moldovan Economic Benefit Analysis (MDL / EUR)](research/ECONOMIC_ANALYSIS.md)
-- [Weekly Engineering & Research Logbook](research/LOGBOOK.md)
+- [MoldSEF 2-Page Abstract (PDF)](research/MoldSEF_2Page_Abstract.pdf) · ([Markdown](research/ABSTRACT.md))
+- [1-Page Visual Annex (PDF)](research/MoldSEF_Visual_Annex.pdf) · ([Markdown](research/VISUAL_ANNEX.md))
+- [Full Research Paper (PDF)](research/NutriTrack_Research_Paper.pdf) · ([Markdown](research/PAPER.md))
+- [Print-Ready A0 Competition Poster (PDF)](research/NutriTrack_A0_Poster.pdf) · ([Defense Script & Math Q&A](research/POSTER_AND_DEFENSE.md))
+- [Economic Impact & ROI Analysis (MDL / EUR)](research/ECONOMIC_ANALYSIS.md)
+- [Dated Engineering & Research Logbook](research/LOGBOOK.md)
+- [Field Price & Usability Pilot Protocol](research/PILOT_PROTOCOL.md)
 - [Scientific Bibliography](research/BIBLIOGRAPHY.md)
-- [A0 Poster Layout & 3-Minute Defense Script](research/POSTER_AND_DEFENSE.md)
-- [Reproducible Benchmark Runner (N=120)](research/benchmark.py)
-- [Automated Backend & Asset Verification Suite](tests/verify_app.py)
+- [Reproducible Benchmark & Ablation Runner (`N = 120`)](research/benchmark.py)
+- [Automated Backend, Culinary & Asset Test Suite](tests/verify_app.py)
 
 ## Data Ethics & Responsible AI Disclosure
 
-- **Nutrition Reference:** USDA FoodData Central API (public domain / CC0) with Atwater energy normalization and local Chișinău catalog fallbacks.
-- **Retail Price Dataset:** `product_prices.csv` captures point-in-time (`2026-12-19`) retail price snapshots across Kaufland, Linella, Supermarket Nr.1, and Metro Cash & Carry normalized to `MDL/kg` or `MDL/L`; prices are illustrative observations and not live commercial offers.
-- **Privacy & Health Disclaimer:** Food, hydration, and weight logs remain solely in browser `localStorage`. NutriTrack is an educational engineering prototype and not medical or clinical dietary advice.
-- **Responsible AI Usage:** Generative AI assistance was used solely for debugging review, CSS/JS bug remediation, and structuring research benchmark documentation (`research/benchmark.py`, `optimizer.py`, and Markdown reports). All algorithms, datasets, and test assertions were independently executed, reviewed, and verified locally by the author (`tests/verify_app.py` and `research/benchmark.py`).
+- **Nutrition & Price Sources:** USDA FoodData Central API (public domain / CC0) with Atwater energy normalization; point-in-time (`2026-12-19`) retail price dataset (`product_prices.csv`) across Kaufland, Linella, Nr.1, and Metro normalized to `MDL/kg` or `MDL/L`.
+- **Privacy & Health Disclaimer:** Diary records stay solely in `localStorage`. NutriTrack is an engineering prototype, not clinical dietary advice.
+- **Responsible AI Disclosure:** Generative AI assistance (**Google Antigravity / Gemini** coding assistant) was used for code-review debugging, CSS/JS remediation, test authoring (`tests/verify_app.py`), benchmark scripting (`research/benchmark.py`), and formatting research drafts/PDFs (`research/`). Every algorithm (`optimizer.py`), statistical metric, benchmark output, and verification test was independently executed and verified locally via Python `3.12.10` with zero skipped assertions.

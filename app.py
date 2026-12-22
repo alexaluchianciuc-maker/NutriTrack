@@ -13,6 +13,8 @@ from database import (
     search_products,
     get_product_prices,
     get_all_products,
+    get_supermarkets,
+    get_products_for_supermarket,
     update_nutrition
 )
 from optimizer import compare_all_methods
@@ -338,14 +340,32 @@ def optimize_plan():
             "fat_g": float(payload.get("fat_g", 65.0)),
             "carbs_g": float(payload.get("carbs_g", 250.0)),
         }
+        store_mode = str(payload.get("store_mode", "compare")).strip().lower()
+        if store_mode not in ("compare", "single", "multi"):
+            store_mode = "compare"
     except (ValueError, TypeError):
         return jsonify({"error": "Invalid numeric parameters for optimization."}), 400
 
-    if budget_mdl <= 0 or targets["calories"] <= 0:
-        return jsonify({"error": "Budget and calorie target must be positive."}), 400
+    if not (15.0 <= budget_mdl <= 1000.0):
+        return jsonify({"error": "Daily budget must be between 15 and 1000 MDL."}), 400
+    if not (300.0 <= targets["calories"] <= 6000.0):
+        return jsonify({"error": "Calorie target must be between 300 and 6000 kcal."}), 400
+    if any(targets[k] < 0 or targets[k] > 1000.0 for k in ("protein_g", "fat_g", "carbs_g")):
+        return jsonify({"error": "Protein, fat, and carb targets must be between 0 and 1000 g."}), 400
 
     all_prods = get_all_products()
-    comparison = compare_all_methods(all_prods, budget_mdl, targets)
+    store_catalogs = {
+        store: get_products_for_supermarket(store)
+        for store in get_supermarkets()
+    }
+    comparison = compare_all_methods(
+        all_prods,
+        budget_mdl,
+        targets,
+        store_catalogs=store_catalogs,
+        store_mode=store_mode,
+        beam_width=8,
+    )
     return jsonify(comparison)
 
 

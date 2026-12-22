@@ -1219,7 +1219,8 @@ h1, h2, h3 {
     color: #794858;
 }
 
-.optimizer-field input {
+.optimizer-field input,
+.optimizer-field select {
     width: 100%;
     padding: 11px 13px;
     border: 1px solid var(--border);
@@ -1227,6 +1228,26 @@ h1, h2, h3 {
     background: #FFFDFD;
     color: var(--rose-dark);
     font-size: 14px;
+}
+
+.optimizer-controls button,
+#run-optimizer {
+    padding: 13px 22px;
+    border: none;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--powder-pink), var(--dusty-rose));
+    color: var(--rose-deep);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    white-space: nowrap;
+}
+
+.optimizer-controls button:hover,
+#run-optimizer:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 14px rgba(184, 111, 131, 0.18);
 }
 
 .algo-grid {

@@ -1,44 +1,27 @@
 # NutriTrack — 1-Page Visual Annex (Anexa 2 Companion)
 
-> **Usage:** Attach as the single permitted Visual Annex page following the 2-page `ABSTRACT.md`.
+> **Exported Deliverable:** [`research/MoldSEF_Visual_Annex.pdf`](MoldSEF_Visual_Annex.pdf) (1 Page, A4, `< 1 MB`).
 
 ---
 
-## 1. Empirical Algorithm Benchmark (`N = 120` Profiles)
+## 1. Accuracy & Cost Comparison Across 4 Planners ($N = 120$)
 
 ![NutriTrack Empirical Benchmark Chart](benchmark_chart.svg)
 
-### Budget-Tier Macro Deviation Breakdown (Measured via `research/benchmark.py`)
+---
 
-| Daily Budget Tier | Cheapest-First Greedy | Nutrient-Aware Greedy | Integer DP (Proposed) | Relative Gain vs. Baseline |
+## 2. Beam-Width Ablation ($K \in \{2, 4, 8, 16\}$) & Latency vs. Budget Tier
+
+![NutriTrack Beam Ablation & Latency Chart](latency_ablation_chart.svg)
+
+---
+
+## 3. Summary Quantitative Table (Windows 10 AMD64, 4 CPU Cores, Python 3.12.10)
+
+| Budget Tier / Configuration | Cheapest Greedy | Nutrient Greedy | Single-Store Beam-DP ($K=8$) | Multi-Store Beam-DP ($K=8$) |
 | :--- | :---: | :---: | :---: | :---: |
-| **Low (`45–75 MDL`)** | 39.89% | 8.30% | **1.95%** | **95.11% reduction** |
-| **Medium (`76–115 MDL`)** | 42.48% | 8.24% | **1.05%** | **97.53% reduction** |
-| **High (`116–160 MDL`)** | 44.04% | 12.51% | **0.75%** | **98.30% reduction** |
-
----
-
-## 2. Full-Stack System & Optimization Pipeline
-
-```mermaid
-flowchart LR
-    U["User Browser<br/>(Blush UI + localStorage Diary)"]
-    API["Flask REST API<br/>(app.py)"]
-    USDA["USDA FoodData Central<br/>(/api/search-food)"]
-    DB[("SQLite DB<br/>34 Products · 77 Retail Offers")]
-    DP["Integer DP Solver<br/>(optimizer.py · ~116 ms)"]
-
-    U -->|"Search query / log grams"| API
-    U -->|"Budget (MDL) + Macro targets"| API
-    API -->|"Normalized kcal / P / F / C"| U
-    API <-->|"Live API (env-secured key)"| USDA
-    API <-->|"Best MDL/kg & Store Queries"| DB
-    DB -->|"Normalized 100g servings"| DP
-    DP -->|"3-Method Basket Comparison"| API
-```
-
----
-
-## 3. Reproducibility & Automated Test Summary
-- **Benchmark Dataset:** `research/benchmark_results.csv` (120 rows) and `research/benchmark_summary.json`
-- **Verified Smoke Suite (`tests/verify_app.py`):** Confirms Flask HTTP 200 routing, 34 priced products across 4 retail chains, normalized `/api/search-food` output (`Chicken` lookup), 3-method `POST /api/optimize-plan` response (`100%` budget compliance), single top-line CSS `@import`, zero blocking `alert()`/`confirm()` calls, and dual-axis `weekly-chart` (`y` + `y1`).
+| **Low Budget (`45–75 MDL`)** | 41.81% | 8.23% | **0.84%** (`118.6 ms` at K=8) | 0.86% |
+| **Medium Budget (`76–115 MDL`)** | 43.74% | 6.15% | **0.69%** (`185.8 ms` at K=8) | **0.65%** |
+| **High Budget (`116–160 MDL`)** | 44.05% | 4.76% | **0.79%** (`260.7 ms` at K=8) | 0.80% |
+| **Overall Mean ± SD (`N=120`)** | 43.20% ± 6.21% | 6.38% ± 2.44% | **0.77% ± 0.32%** | **0.77% ± 0.41%** |
+| **Mean Transit Cost (`6 MDL/hop`)** | 0.00 MDL | +6.00 MDL (100% multi) | **0.00 MDL (0% multi)** | +5.40 MDL (90% multi) |

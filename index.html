@@ -476,14 +476,14 @@
                 <div class="page-intro">
                     <p class="eyebrow">CHISINAU SUPERMARKET DATA &amp; OPTIMIZATION</p>
                     <h2>Grocery Prices &amp; Budget Meal Optimizer</h2>
-                    <p>Compare 30 Moldovan staple foods across local supermarkets and test three algorithmic daily meal-basket optimizers.</p>
+                    <p>Compare 34 Moldovan staple foods across local supermarkets and compare greedy baselines against Beam-Search Dynamic Programming (single-store &amp; multi-store).</p>
                 </div>
 
                 <article class="content-card">
                     <div class="section-heading">
                         <div>
                             <h2>Constrained Meal-Basket Optimizer</h2>
-                            <p>Compare Cheapest-First Greedy, Nutrient-Aware Greedy, and Integer Dynamic Programming (Multi-Choice Knapsack).</p>
+                            <p>Compare Cheapest-First Greedy, Nutrient-Aware Greedy, Single-Store Beam-Search DP, and Multi-Store Beam-Search DP.</p>
                         </div>
                     </div>
 
@@ -494,19 +494,26 @@
                         </div>
                         <div class="optimizer-field">
                             <label for="opt-calories">Target Calories (kcal)</label>
-                            <input type="number" id="opt-calories" value="2000" min="800" max="5000" step="50">
+                            <input type="number" id="opt-calories" value="2000" min="300" max="6000" step="50">
                         </div>
                         <div class="optimizer-field">
                             <label for="opt-protein">Target Protein (g)</label>
-                            <input type="number" id="opt-protein" value="110" min="20" max="350" step="5">
+                            <input type="number" id="opt-protein" value="110" min="0" max="1000" step="5">
                         </div>
                         <div class="optimizer-field">
                             <label for="opt-fat">Target Fat (g)</label>
-                            <input type="number" id="opt-fat" value="65" min="15" max="200" step="5">
+                            <input type="number" id="opt-fat" value="65" min="0" max="1000" step="5">
                         </div>
                         <div class="optimizer-field">
                             <label for="opt-carbs">Target Carbs (g)</label>
-                            <input type="number" id="opt-carbs" value="230" min="40" max="600" step="5">
+                            <input type="number" id="opt-carbs" value="230" min="0" max="1000" step="5">
+                        </div>
+                        <div class="optimizer-field">
+                            <label for="opt-store-mode">Shopping Mode</label>
+                            <select id="opt-store-mode">
+                                <option value="compare" selected>Compare Single vs. Multi-Store</option>
+                                <option value="single">Single Supermarket Only (0 extra hops)</option>
+                            </select>
                         </div>
                         <button id="run-optimizer" type="button">Compare Algorithms</button>
                     </div>
@@ -527,7 +534,7 @@
                         <input
                             type="text"
                             id="product-filter"
-                            placeholder="Filter 30 local foods (e.g. Buckwheat, Chicken, Cottage Cheese, Apples)..."
+                            placeholder="Filter 34 local foods (e.g. Buckwheat, Chicken, Cottage Cheese, Apples)..."
                             autocomplete="off"
                         >
                         <button id="filter-products-btn" type="button">Filter</button>

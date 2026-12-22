@@ -21,7 +21,12 @@ function loadData(key, fallback) {
 }
 
 function saveData(key, data) {
-    localStorage.setItem(key, JSON.stringify(data));
+    try {
+        localStorage.setItem(key, JSON.stringify(data));
+    } catch (error) {
+        console.error("Could not save to localStorage:", key, error);
+        showStatusMessage("food-status", "Browser storage quota reached; unable to persist latest entry locally.", "error");
+    }
 }
 
 let foodEntries = loadData("nutriTrackEntries", []);
@@ -1193,14 +1198,16 @@ async function runBudgetOptimizer() {
     const protein = Number(document.getElementById("opt-protein").value);
     const fat = Number(document.getElementById("opt-fat").value);
     const carbs = Number(document.getElementById("opt-carbs").value);
+    const storeModeEl = document.getElementById("opt-store-mode");
+    const storeMode = storeModeEl ? storeModeEl.value : "compare";
     const resultsGrid = document.getElementById("optimizer-results");
 
-    if (!Number.isFinite(budget) || budget < 15 || !Number.isFinite(calories) || calories < 500) {
-        showStatusMessage("optimizer-status", "Please enter a valid daily budget (>= 15 MDL) and calorie target (>= 500 kcal).", "error");
+    if (!Number.isFinite(budget) || budget < 15 || budget > 1000 || !Number.isFinite(calories) || calories < 300 || calories > 6000 || protein < 0 || fat < 0 || carbs < 0) {
+        showStatusMessage("optimizer-status", "Please enter valid limits: budget 15–1000 MDL, calories 300–6000 kcal, and non-negative macros.", "error");
         return;
     }
 
-    showStatusMessage("optimizer-status", "Running Cheapest-First Greedy, Nutrient-Aware Greedy, and Integer Dynamic Programming...", "info");
+    showStatusMessage("optimizer-status", "Running Cheapest-First Greedy, Nutrient-Aware Greedy, and Beam-Search Dynamic Programming...", "info");
 
     try {
         const response = await fetch("/api/optimize-plan", {
@@ -1211,7 +1218,8 @@ async function runBudgetOptimizer() {
                 calories: calories,
                 protein_g: protein,
                 fat_g: fat,
-                carbs_g: carbs
+                carbs_g: carbs,
+                store_mode: storeMode
             })
         });
 
@@ -1237,20 +1245,30 @@ async function runBudgetOptimizer() {
 
             const badge = document.createElement("span");
             badge.className = "algo-badge";
-            badge.textContent = isRecommended ? "RECOMMENDED · OPTIMAL" : "BASELINE";
+            if (isRecommended) {
+                badge.textContent = "RECOMMENDED · BEAM-DP";
+            } else if (method.method_id === "single_store_beam_dp") {
+                badge.textContent = "SINGLE-STORE OPTION";
+            } else {
+                badge.textContent = "BASELINE";
+            }
 
             const title = document.createElement("h3");
             title.textContent = method.method_name;
 
+            const transitNote = Number(method.extra_transit_mdl || 0) > 0
+                ? `+${Number(method.extra_transit_mdl).toFixed(0)} MDL (${method.store_count} stores)`
+                : `${method.store_count || 1} store (0 MDL extra)`;
+
             const metrics = document.createElement("div");
             metrics.className = "algo-metrics";
             metrics.innerHTML = `
-                <div><strong>Cost:</strong> ${Number(method.total_cost_mdl).toFixed(2)} / ${Number(method.budget_mdl).toFixed(0)} MDL</div>
+                <div><strong>Food Cost:</strong> ${Number(method.total_cost_mdl).toFixed(2)} / ${Number(method.budget_mdl).toFixed(0)} MDL</div>
                 <div><strong>Macro Error:</strong> ${Number(method.macro_deviation_pct).toFixed(1)}%</div>
                 <div><strong>Calories:</strong> ${Number(method.totals.calories).toFixed(0)} kcal</div>
                 <div><strong>Protein:</strong> ${Number(method.totals.protein_g).toFixed(1)} g</div>
                 <div><strong>Fat / Carbs:</strong> ${Number(method.totals.fat_g).toFixed(0)}g / ${Number(method.totals.carbs_g).toFixed(0)}g</div>
-                <div><strong>Runtime:</strong> ${Number(method.runtime_ms).toFixed(2)} ms</div>
+                <div><strong>Transit / Speed:</strong> ${transitNote} · ${Number(method.runtime_ms).toFixed(2)} ms</div>
             `;
 
             const list = document.createElement("ul");
@@ -1271,6 +1289,11 @@ async function runBudgetOptimizer() {
         console.error("Optimizer request failed:", error);
         showStatusMessage("optimizer-status", "Could not run the meal optimizer on the server.", "error");
     }
+}
+
+const storeModeSelect = document.getElementById("opt-store-mode");
+if (storeModeSelect) {
+    storeModeSelect.addEventListener("change", runBudgetOptimizer);
 }
 
 const filterBtn = document.getElementById("filter-products-btn");

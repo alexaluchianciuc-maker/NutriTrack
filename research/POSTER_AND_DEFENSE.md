@@ -1,47 +1,35 @@
-# NutriTrack — A0 Exhibition Poster Layout & 3-Minute Defense Script
+# NutriTrack — A0 Competition Poster (`NutriTrack_A0_Poster.pdf`), Defense Script & Oral Q&A Guide
 
-**Poster Dimensions:** ISO A0 Portrait (`841 mm × 1189 mm`), 3-column academic layout in Blush Rose (`#F9E1E6` / `#713F50`) palette matching the live web UI.
-
----
-
-## A0 Poster Grid Blueprint (`841 × 1189 mm`)
-
-- **Top Header Banner (`841 × 165 mm`):**
-  - Title: **NutriTrack: Budget-Constrained Nutritional Optimization Using Moldovan Supermarket Telemetry & Integer Dynamic Programming**
-  - Author: **Alexandra Luchianciuc** (Grade 12) · Theoretical Lyceum "Orizont", Chișinău · Supervisor: **Azamat Jauysh**
-  - Badges: `[Infomatrix — Software Development]` `[MoldSEF — Applied CS & Economics]` `[GitHub + Open Benchmark]`
-
-- **Column 1 (Left, `255 mm`): Motivation, Problem & System Architecture**
-  1. *The Real-World Gap:* Diet apps track calories from foreign databases while ignoring local Moldovan grocery prices (MDL/kg), pushing budget-constrained students toward unbalanced high-carb/high-fat choices.
-  2. *Non-Judgmental UX:* Blush Pink local-first diary (`localStorage` privacy for food, water, weight) + normalized USDA FoodData Central lookup.
-  3. *Architecture Diagram:* Browser UI ↔ Flask REST API ↔ SQLite (34 staples, 77 Chișinău supermarket offers) + Integer DP Engine (`optimizer.py`).
-
-- **Column 2 (Center, `275 mm`): Algorithmic Core & Empirical Results (`N = 120`)**
-  1. *Problem Formulation:* Minimize normalized macro deviation $\Delta_{\text{macro}}$ across Calories, Protein, Fat, and Carbs subject to $\sum p_i q_i \le B_{\text{MDL}}$ and realistic daily serving caps.
-  2. *Algorithms Compared:* (a) Cheapest-First Greedy, (b) Nutrient-Aware Greedy, (c) **Constrained Integer Dynamic Programming** (top-8 Pareto beam per 1.0 MDL state).
-  3. *Embedded Chart:* `research/benchmark_chart.svg` comparing `42.14% ± 6.87%` vs `9.69% ± 5.28%` vs **`1.25% ± 1.04%`** (**97.03% error reduction**, `t = 65.015`, Cohen's `d = 5.935`, `100.0%` budget compliance, `116.46 ms` mean runtime).
-
-- **Column 3 (Right, `255 mm`): Moldovan Economic Impact & Stand Demo**
-  1. *Local Supermarket Index:* Normalized MDL/kg·L across Kaufland, Linella, Nr.1, and Metro.
-  2. *Economic ROI:* Cross-store unit-price arbitrage + DP meal baskets save ~15–20% on monthly student food expenditure while hitting protein targets.
-  3. *Interactive QR & Live Stand Checklist:* Laptop running `http://127.0.0.1:5000` live search + Optimizer comparison tab.
+- **Print-Ready A0 PDF (`841 mm × 1189 mm`):** [`research/NutriTrack_A0_Poster.pdf`](NutriTrack_A0_Poster.pdf)
 
 ---
 
-## 3-Minute Jury Defense Script (English + Romanian Summary)
+## 3-Minute Jury Pitch (English + Romanian Summary)
 
 ### English Pitch (~3:00)
-> **[0:00–0:35 Hook & Problem]**
-> "Good morning, respected jury. I am Alexandra Luchianciuc from Theoretical Lyceum 'Orizont' in Chișinău. Almost every calorie-tracking app tells you *what* you ate, often with stressful red warnings, but none tell a Moldovan student how to hit their daily protein and calorie goals inside a tight budget in Moldovan Lei across Linella, Kaufland, Nr.1, or Metro."
+> **[0:00–0:35 Problem]**  
+> "Good morning, respected jury. I am Alexandra Luchianciuc from Theoretical Lyceum 'Orizont' in Chișinău. Diet trackers show what you ate yesterday, often with stressful warnings, but never solve what a Moldovan student should buy today to meet protein and calorie goals inside a tight daily budget in Moldovan Lei across Kaufland, Linella, Nr.1, or Metro."
 >
-> **[0:35–1:25 Engineering & UX Solution]**
-> "I built **NutriTrack**, a full-stack Flask and JavaScript application with two core goals: calm, private wellness tracking in browser `localStorage`, and live food + local price intelligence backed by SQLite and USDA FoodData Central. Every package—whether 400g buckwheat or 900ml kefir—is normalized into MDL per kilogram or liter."
+> **[0:35–1:25 Engineering Solution]**  
+> "I built **NutriTrack**, a privacy-first Flask and JavaScript web application. Daily diaries stay locally in the browser, while the backend normalizes **34 Moldovan staples (77 retail offers)** into `MDL/kg` or `MDL/L` and enriches food lookup via USDA FoodData Central. Portions are modeled realistically—15 g for cooking oils, 25 g for nuts and seeds, 75 g for dry grains, and 100 g for meats and produce."
 >
-> **[1:25–2:20 Mathematical Core & Empirical Benchmark]**
-> "Instead of guessing meal plans, I formulated daily meal selection as a constrained Multi-Choice Integer Knapsack problem. Using `research/benchmark.py`, I tested 120 realistic user profiles across low, medium, and high daily budgets (45 to 160 MDL). A naive Cheapest-First Greedy baseline suffered **42.14%** mean macronutrient deviation because it over-bought cheap starches. A Nutrient-Aware Greedy heuristic improved that to **9.69%**. My Constrained Integer Dynamic Programming solver dropped macro deviation to **1.25%**—a **97.03% error reduction** (`t = 65.015`)—with **100% budget compliance** in just **116 milliseconds**."
+> **[1:25–2:25 Algorithm, Benchmark & Economic Finding]**  
+> "I formulated daily planning as a Multi-Choice Bounded Knapsack problem solved by a **Beam-Search Dynamic Programming** heuristic (`K = 8`). Tested across **120 student profiles** (`N = 120`, Python 3.12.10), naive Cheapest-First Greedy had **43.20%** macro deviation, Nutrient-Aware Greedy improved to **6.38%**, and Beam-DP dropped error to **0.77%**—a **98.22% reduction** (`t = 77.209`, `p < 1e-12`, Cohen's `d = 7.048`) with **100% budget compliance**. Crucially, **Single-Store Beam-DP** matches Multi-Store accuracy (**0.77%**, `p = 0.9639`) while saving **5.40 MDL/day** in Chișinău transit fares (`6 MDL/trip`), operating completely free (`0 MDL`) versus commercial apps costing `~675–1,440 MDL/year`."
 >
-> **[2:20–3:00 Economic Value & Responsible AI]**
-> "Economically, combining unit-price normalization with DP meal planning turns food budgeting from guesswork into measurable daily savings for students and families across Moldova. Every benchmark result, dataset row, test script, and AI disclosure is open and reproducible in the repository. Thank you—I would be happy to demonstrate the live optimizer."
+> **[2:25–3:00 Closing]**  
+> "Everything—benchmarks, ablation studies, tests, and PDFs—is reproducible in the repository. Thank you, and I welcome your questions."
 
-### Rezumat în Limba Română (30 secunde pentru sesiunea Q&A MoldSEF)
-> „**NutriTrack** combină jurnalul zilnic privat de nutriție și hidratare cu un index real de prețuri din supermarketurile din Chișinău (Kaufland, Linella, Nr.1, Metro), normalizate la MDL/kg sau litru. Nucleul algoritmic bazat pe Programare Dinamică Întreagă cu constrângere de buget reduce eroarea medie de macronutrienți de la **42,14%** (metoda Greedy bazată pe preț minim) la **1,25%** pe 120 de profiluri simulate — o îmbunătățire de **97,03%**, respectând bugetul zilnic în **100%** din cazuri în aproximativ **116 ms**.”
+### Rezumat în Română (~30 secunde)
+> „**NutriTrack** combină jurnalul zilnic privat cu un index real de **34 de produse alimentare din Chișinău** (77 prețuri normalizate la `MDL/kg·L`). Optimizatorul bazat pe **Programare Dinamică cu Căutare Beam (`K = 8`)** reduce eroarea de macronutrienți de la **43,20%** la **0,77%** pe **120 de profiluri** (reducere de **98,22%**, `p < 1e-12`), iar modul **Single-Store** păstrează aceeași precizie economisind **5,40 MDL/zi** la transportul public.”
+
+---
+
+## 5-Minute Code & Math Q&A Study Sheet (For Alexandra)
+1. **Why is `beam_search_dp()` a heuristic instead of exact DP?**  
+   Exact 4D nutrition DP over `(calories, protein, fat, carbs)` has exponential state space. Pruning each `1.0 MDL` bin to the top `beam_width = 8` partial states keeps runtime polynomial (`~147–279 ms`) and scales predictably (`K ∈ {2,4,8,16}` ablation), though global optimality is not mathematically guaranteed and depends on item order.
+2. **How do state transitions work in `optimizer.py`?**  
+   Each item `i` allows `q ∈ {0, ..., max_servings}` servings (`15 g`–`100 g`). Adding `q` servings advances cost `exact_cost + cs*q <= budget_mdl`, maps into bin `nb = min(max_b, round(new_exact))`, updates cumulative `(cal, pro, fat, carbs)`, and scores `loss_fn`.
+3. **What do `t = 77.209`, `p < 1e-12`, and `d = 7.048` mean?**  
+   Over `N = 120` paired profiles, the mean error drop (`42.43` percentage points, `95% CI [41.34, 43.52]`) divided by the standard error yields `t = 77.209` (`p < 1e-12` probability due to chance). Cohen's `d = 7.048` measures standardized effect size (`mean_diff / stdev_diff`; anything `> 0.8` is considered large).
+4. **Why did `Multi-Store` vs. `Single-Store` give `p = 0.9639`?**  
+   Because `p > 0.05` (`0.9639`), there is no statistically significant accuracy difference (`0.001%`), proving shoppers do not need to visit 2+ supermarkets (`+6 MDL` bus trip) to get optimal nutrition!

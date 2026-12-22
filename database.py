@@ -319,3 +319,33 @@ def get_all_products():
         """).fetchall()
 
         return [dict(row) for row in results]
+
+
+def get_supermarkets():
+    with get_connection() as connection:
+        rows = connection.execute("""
+            SELECT DISTINCT supermarket
+            FROM price_records
+            ORDER BY supermarket ASC
+        """).fetchall()
+        return [row["supermarket"] for row in rows]
+
+
+def get_products_for_supermarket(supermarket):
+    with get_connection() as connection:
+        results = connection.execute("""
+            SELECT
+                p.*,
+                MIN(pr.price_per_kg_or_liter) AS best_price_per_kg_or_liter,
+                MAX(pr.price_per_kg_or_liter) AS max_price_per_kg_or_liter,
+                pr.supermarket AS best_supermarket,
+                COUNT(*) AS offer_count
+            FROM products p
+            JOIN price_records pr
+                ON pr.product_id = p.id
+            WHERE LOWER(pr.supermarket) = LOWER(?)
+              AND pr.price_per_kg_or_liter IS NOT NULL
+            GROUP BY p.id
+            ORDER BY p.category, p.product_name
+        """, (supermarket,)).fetchall()
+        return [dict(row) for row in results]
